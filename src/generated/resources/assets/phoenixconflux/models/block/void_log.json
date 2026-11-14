@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:block/cube_column",
+  "textures": {
+    "end": "phoenixconflux:block/void_log_top",
+    "side": "phoenixconflux:block/void_log"
+  }
+}

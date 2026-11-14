@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:block/cube_column",
+  "textures": {
+    "end": "phoenixconflux:block/brimwood_log_top",
+    "side": "phoenixconflux:block/brimwood_log_magma"
+  }
+}

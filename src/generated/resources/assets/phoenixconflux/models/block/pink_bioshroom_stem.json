@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:block/cube_column",
+  "textures": {
+    "end": "phoenixconflux:block/pink_bioshroom_stem_top",
+    "side": "phoenixconflux:block/pink_bioshroom_stem"
+  }
+}

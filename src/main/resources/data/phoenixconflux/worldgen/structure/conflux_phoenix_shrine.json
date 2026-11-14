@@ -1,0 +1,9 @@
+{
+  "type": "phoenixconflux:conflux_structure",
+  "biomes": "phoenixconflux:phoenix",
+  "step": "surface_structures",
+  "spawn_overrides": {},
+  "terrain_adaptation": "none",
+  "kind": "shrine",
+  "theme": "phoenix"
+}

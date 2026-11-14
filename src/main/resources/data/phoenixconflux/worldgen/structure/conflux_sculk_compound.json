@@ -1,0 +1,9 @@
+{
+  "type": "phoenixconflux:conflux_structure",
+  "biomes": "phoenixconflux:sculk",
+  "step": "surface_structures",
+  "spawn_overrides": {},
+  "terrain_adaptation": "none",
+  "kind": "compound",
+  "theme": "sculk"
+}

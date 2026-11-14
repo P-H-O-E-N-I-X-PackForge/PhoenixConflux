@@ -1,0 +1,9 @@
+{
+  "type": "phoenixconflux:conflux_structure",
+  "biomes": "phoenixconflux:sealed_a",
+  "step": "surface_structures",
+  "spawn_overrides": {},
+  "terrain_adaptation": "none",
+  "kind": "watchtower",
+  "theme": "sealed_a"
+}

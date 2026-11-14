@@ -1,0 +1,12 @@
+{
+  "type": "phoenixconflux:discipline",
+  "generator": {
+    "type": "phoenixconflux:discipline",
+    "discipline_id": "sculk",
+    "seed": 48213967,
+    "biome_source": {
+      "type": "minecraft:fixed",
+      "biome": "phoenixconflux:sculk"
+    }
+  }
+}

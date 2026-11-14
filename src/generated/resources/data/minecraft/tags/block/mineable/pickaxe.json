@@ -1,0 +1,15 @@
+{
+  "values": [
+    "phoenixconflux:logic_wire",
+    "phoenixconflux:logic_input_a",
+    "phoenixconflux:logic_input_b",
+    "phoenixconflux:logic_input_c",
+    "phoenixconflux:logic_output",
+    "phoenixconflux:logic_gate_in",
+    "phoenixconflux:logic_gate_out",
+    "phoenixconflux:logic_not",
+    "phoenixconflux:logic_and",
+    "phoenixconflux:logic_or",
+    "phoenixconflux:logic_xor"
+  ]
+}

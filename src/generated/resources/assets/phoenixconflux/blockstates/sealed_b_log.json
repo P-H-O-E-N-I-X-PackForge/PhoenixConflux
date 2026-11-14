@@ -1,0 +1,16 @@
+{
+  "variants": {
+    "axis=x": {
+      "model": "phoenixconflux:block/sealed_b_log_horizontal",
+      "x": 90,
+      "y": 90
+    },
+    "axis=y": {
+      "model": "phoenixconflux:block/sealed_b_log"
+    },
+    "axis=z": {
+      "model": "phoenixconflux:block/sealed_b_log_horizontal",
+      "x": 90
+    }
+  }
+}

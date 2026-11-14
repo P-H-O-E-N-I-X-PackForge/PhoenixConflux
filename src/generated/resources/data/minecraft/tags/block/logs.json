@@ -1,0 +1,25 @@
+{
+  "values": [
+    "phoenixconflux:phoenix_log",
+    "phoenixconflux:phoenix_stripped_log",
+    "phoenixconflux:sculk_log",
+    "phoenixconflux:sculk_stripped_log",
+    "phoenixconflux:void_log",
+    "phoenixconflux:void_stripped_log",
+    "phoenixconflux:sealed_a_log",
+    "phoenixconflux:sealed_a_stripped_log",
+    "phoenixconflux:sealed_b_log",
+    "phoenixconflux:sealed_b_stripped_log",
+    "phoenixconflux:brimwood_log",
+    "phoenixconflux:brimwood_stripped_log",
+    "phoenixconflux:cobalt_log",
+    "phoenixconflux:cobalt_stripped_log",
+    "phoenixconflux:willow_log",
+    "phoenixconflux:willow_stripped_log",
+    "phoenixconflux:blackwood_log",
+    "phoenixconflux:blackwood_stripped_log",
+    "phoenixconflux:wisteria_log",
+    "phoenixconflux:wisteria_stripped_log",
+    "phoenixconflux:brimwood_magma_log"
+  ]
+}

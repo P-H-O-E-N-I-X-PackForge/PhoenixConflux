@@ -1,0 +1,12 @@
+{
+  "type": "phoenixconflux:discipline",
+  "generator": {
+    "type": "phoenixconflux:discipline",
+    "discipline_id": "void",
+    "seed": 77123489,
+    "biome_source": {
+      "type": "minecraft:fixed",
+      "biome": "phoenixconflux:void"
+    }
+  }
+}

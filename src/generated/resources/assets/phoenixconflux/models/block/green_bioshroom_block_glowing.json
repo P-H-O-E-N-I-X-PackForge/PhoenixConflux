@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:block/cube_all",
+  "textures": {
+    "all": "phoenixconflux:block/green_bioshroom_block_glowing"
+  }
+}

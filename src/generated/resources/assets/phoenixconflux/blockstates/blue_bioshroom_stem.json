@@ -1,0 +1,16 @@
+{
+  "variants": {
+    "axis=x": {
+      "model": "phoenixconflux:block/blue_bioshroom_stem_horizontal",
+      "x": 90,
+      "y": 90
+    },
+    "axis=y": {
+      "model": "phoenixconflux:block/blue_bioshroom_stem"
+    },
+    "axis=z": {
+      "model": "phoenixconflux:block/blue_bioshroom_stem_horizontal",
+      "x": 90
+    }
+  }
+}

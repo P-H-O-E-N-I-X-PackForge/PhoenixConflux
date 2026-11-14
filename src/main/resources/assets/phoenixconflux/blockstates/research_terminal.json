@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "phoenixconflux:block/research_terminal"
+    },
+    "facing=east": {
+      "model": "phoenixconflux:block/research_terminal",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "phoenixconflux:block/research_terminal",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "phoenixconflux:block/research_terminal",
+      "y": 270
+    }
+  }
+}

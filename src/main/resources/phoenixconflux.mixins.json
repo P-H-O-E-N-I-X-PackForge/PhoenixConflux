@@ -1,0 +1,14 @@
+{
+  "required": true,
+  "package": "net.phoenix.conflux.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "minVersion": "0.8",
+  "mixins": [],
+  "client": [
+    "accessor.GameRendererAccessor",
+    "accessor.PostChainAccessor"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}
