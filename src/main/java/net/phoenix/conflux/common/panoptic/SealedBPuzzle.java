@@ -17,7 +17,7 @@ public final class SealedBPuzzle implements PanopticPuzzle {
         return "sealed_b";
     }
 
-    static int tier(int depth) {
+    public static int tier(int depth) {
         return depth <= 0 ? 0 : depth <= 2 ? 1 : 2;
     }
 

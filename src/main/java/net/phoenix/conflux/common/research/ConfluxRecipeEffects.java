@@ -25,7 +25,7 @@ public final class ConfluxRecipeEffects {
 
     public record Effect(Stat stat, double multiplier, String selector) {
 
-        boolean matches(String machineId, String recipeTypeId) {
+        public boolean matches(String machineId, String recipeTypeId) {
             if (selector.equals("*")) return true;
             if (selector.endsWith(":*")) {
                 String ns = selector.substring(0, selector.length() - 1);

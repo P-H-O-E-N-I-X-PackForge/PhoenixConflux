@@ -51,7 +51,7 @@ public final class SculkPuzzle implements PanopticPuzzle {
         return new Round(round, "Echo Recall " + PhoenixPuzzle.roman(round + 1), clues, choices, length, 0, truth);
     }
 
-    static final long DATA_PER_PULSE = 250L;
+    public static final long DATA_PER_PULSE = 250L;
 
     @Override
     public PanopticOffering offering(Round round, Answer answer) {

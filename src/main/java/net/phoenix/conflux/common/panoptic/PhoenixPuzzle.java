@@ -88,7 +88,7 @@ public final class PhoenixPuzzle implements PanopticPuzzle {
         return lines;
     }
 
-    static final int LAVA_PER_EMBER = 250;
+    public static final int LAVA_PER_EMBER = 250;
 
     @Override
     public PanopticOffering offering(Round round, Answer answer) {

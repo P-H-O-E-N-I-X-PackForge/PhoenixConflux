@@ -65,7 +65,7 @@ public final class VoidPuzzle implements PanopticPuzzle {
         return lines;
     }
 
-    static final long DATA_PER_UNIT = 40L;
+    public static final long DATA_PER_UNIT = 40L;
 
     @Override
     public PanopticOffering offering(Round round, Answer answer) {
