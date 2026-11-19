@@ -25,6 +25,8 @@ public final class ConfluxNetwork {
         registrar.playToServer(C2SCinemaActionPacket.TYPE, C2SCinemaActionPacket.STREAM_CODEC, C2SCinemaActionPacket::handle);
         registrar.playToServer(C2SCinemaGivePacket.TYPE, C2SCinemaGivePacket.STREAM_CODEC, C2SCinemaGivePacket::handle);
         registrar.playToClient(S2CPlayCutscenePacket.TYPE, S2CPlayCutscenePacket.STREAM_CODEC, S2CPlayCutscenePacket::handle);
+        registrar.playToClient(S2CCutsceneSyncPacket.TYPE, S2CCutsceneSyncPacket.STREAM_CODEC, S2CCutsceneSyncPacket::handle);
+        registrar.playToServer(C2SCutsceneFinishedPacket.TYPE, C2SCutsceneFinishedPacket.STREAM_CODEC, C2SCutsceneFinishedPacket::handle);
         registrar.playToServer(C2SCutsceneActionPacket.TYPE, C2SCutsceneActionPacket.STREAM_CODEC, C2SCutsceneActionPacket::handle);
         registrar.playToServer(C2SCutsceneRequestPacket.TYPE, C2SCutsceneRequestPacket.STREAM_CODEC, C2SCutsceneRequestPacket::handle);
         registrar.playToClient(S2CPhysicsImpulsePacket.TYPE, S2CPhysicsImpulsePacket.STREAM_CODEC, S2CPhysicsImpulsePacket::handle);

@@ -62,7 +62,7 @@ public final class CinemaClientActions {
                     CinemaHudTargets.open(a.substring(4).trim());
                 } else if (a.startsWith("cutscene:")) {
                     ResourceLocation id = ResourceLocation.tryParse(a.substring(9).trim());
-                    if (id != null) CutsceneManager.play(id);
+                    if (id != null) CutsceneManager.playLocal(id);
                 } else {
                     mc.player.displayClientMessage(Component.literal("§c[Cinema] Unknown button action: " + a),
                             true);

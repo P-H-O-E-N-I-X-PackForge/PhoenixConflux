@@ -3,6 +3,8 @@ package net.phoenix.conflux.client.cinema.cutscene;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.phoenix.conflux.client.cinema.cutscene.background.BackgroundEffects;
+import net.phoenix.conflux.cinema.spec.Condition;
+import net.phoenix.conflux.cinema.spec.SpecLimits;
 
 import com.mojang.datafixers.util.Either;
 import com.mojang.serialization.Codec;
@@ -14,17 +16,25 @@ import java.util.Optional;
 
 public record CutscenePage(Optional<String> id, Component content, Optional<Float> textY, List<CutsceneImage> images,
                            List<ResourceLocation> actions, List<Choice> choices, Optional<String> gotoLabel,
-                           boolean end) {
+                           boolean end, Optional<Condition> requires, List<Branch> branches, List<Effect> effects) {
 
     private static final Codec<CutscenePage> OBJECT_CODEC = RecordCodecBuilder.create(i -> i.group(
             Codec.STRING.optionalFieldOf("id").forGetter(CutscenePage::id),
             net.minecraft.network.chat.ComponentSerialization.CODEC.fieldOf("content").forGetter(CutscenePage::content),
             Codec.FLOAT.optionalFieldOf("text_y").forGetter(CutscenePage::textY),
-            CutsceneImage.CODEC.listOf().optionalFieldOf("images", List.of()).forGetter(CutscenePage::images),
-            ResourceLocation.CODEC.listOf().optionalFieldOf("actions", List.of()).forGetter(CutscenePage::actions),
-            Choice.CODEC.listOf().optionalFieldOf("choices", List.of()).forGetter(CutscenePage::choices),
-            Codec.STRING.optionalFieldOf("goto").forGetter(CutscenePage::gotoLabel),
-            Codec.BOOL.optionalFieldOf("end", false).forGetter(CutscenePage::end))
+                    ConditionCodec.limited(CutsceneImage.CODEC, SpecLimits.MAX_IMAGES, "images")
+                            .optionalFieldOf("images", List.of()).forGetter(CutscenePage::images),
+                    ConditionCodec.limited(ResourceLocation.CODEC, SpecLimits.MAX_LIST, "actions")
+                            .optionalFieldOf("actions", List.of()).forGetter(CutscenePage::actions),
+                    ConditionCodec.limited(Choice.CODEC, SpecLimits.MAX_CHOICES, "choices")
+                            .optionalFieldOf("choices", List.of()).forGetter(CutscenePage::choices),
+                    Codec.STRING.optionalFieldOf("goto").forGetter(CutscenePage::gotoLabel),
+                    Codec.BOOL.optionalFieldOf("end", false).forGetter(CutscenePage::end),
+                    ConditionCodec.CODEC.optionalFieldOf("requires").forGetter(CutscenePage::requires),
+                    ConditionCodec.limited(Branch.CODEC, SpecLimits.MAX_BRANCHES, "branches")
+                            .optionalFieldOf("branches", List.of()).forGetter(CutscenePage::branches),
+                    ConditionCodec.limited(Effect.CODEC, SpecLimits.MAX_EFFECTS, "effects")
+                            .optionalFieldOf("effects", List.of()).forGetter(CutscenePage::effects))
             .apply(i, CutscenePage::new));
 
     public static final Codec<CutscenePage> CODEC = Codec
@@ -34,23 +44,74 @@ public record CutscenePage(Optional<String> id, Component content, Optional<Floa
 
     public static CutscenePage text(Component content) {
         return new CutscenePage(Optional.empty(), content, Optional.empty(), List.of(), List.of(), List.of(),
-                Optional.empty(), false);
+                Optional.empty(), false, Optional.empty(), List.of(), List.of());
     }
 
     private boolean isPlain() {
         return id.isEmpty() && textY.isEmpty() && images.isEmpty() && actions.isEmpty() && choices.isEmpty() &&
-                gotoLabel.isEmpty() && !end;
+                gotoLabel.isEmpty() && !end && requires.isEmpty() && branches.isEmpty() && effects.isEmpty();
+    }
+
+    /** Where a page goes when its condition is true, instead of on to the next. The first branch that is true wins. */
+    public record Branch(Condition requires, String gotoLabel) {
+
+        public static final Codec<Branch> CODEC = RecordCodecBuilder.create(i -> i.group(
+                        ConditionCodec.CODEC.fieldOf("requires").forGetter(Branch::requires),
+                        Codec.STRING.fieldOf("goto").forGetter(Branch::gotoLabel))
+                .apply(i, Branch::new));
+    }
+
+    /** Something that happens a while into a page: a sound, a flash of the screen, or the screen shaking. */
+    public record Effect(float at, Type type, Optional<ResourceLocation> sound, float volume, float pitch, int color,
+                         float duration, float strength) {
+
+        public enum Type {
+
+            SOUND("sound"),
+            FLASH("flash"),
+            SHAKE("shake");
+
+            public final String key;
+
+            Type(String key) {
+                this.key = key;
+            }
+
+            static final Codec<Type> CODEC = Codec.STRING.comapFlatMap(
+                    name -> java.util.Arrays.stream(values()).filter(t -> t.key.equals(name)).findFirst()
+                            .map(DataResult::success)
+                            .orElseGet(() -> DataResult.error(() -> "Unknown effect '" + name + "', known: sound, flash, shake")),
+                    t -> t.key);
+        }
+
+        public static final Codec<Effect> CODEC = RecordCodecBuilder.<Effect>create(i -> i.group(
+                        Codec.FLOAT.optionalFieldOf("at", 0f).forGetter(Effect::at),
+                        Type.CODEC.fieldOf("type").forGetter(Effect::type),
+                        ResourceLocation.CODEC.optionalFieldOf("sound").forGetter(Effect::sound),
+                        Codec.FLOAT.optionalFieldOf("volume", 1f).forGetter(Effect::volume),
+                        Codec.FLOAT.optionalFieldOf("pitch", 1f).forGetter(Effect::pitch),
+                        BackgroundEffects.COLOR.optionalFieldOf("color", 0xFFFFFFFF).forGetter(Effect::color),
+                        Codec.FLOAT.optionalFieldOf("duration", 0.6f).forGetter(Effect::duration),
+                        Codec.FLOAT.optionalFieldOf("strength", 4f).forGetter(Effect::strength))
+                .apply(i, Effect::new)).flatXmap(Effect::check, Effect::check);
+
+        private static DataResult<Effect> check(Effect effect) {
+            return effect.type == Type.SOUND && effect.sound.isEmpty() ?
+                    DataResult.error(() -> "A sound effect needs a sound") : DataResult.success(effect);
+        }
     }
 
     public record Choice(Component text, List<ResourceLocation> actions, Optional<String> gotoLabel,
-                         Optional<ResourceLocation> cutscene, boolean end) {
+                         Optional<ResourceLocation> cutscene, boolean end, Optional<Condition> requires) {
 
         public static final Codec<Choice> CODEC = RecordCodecBuilder.create(i -> i.group(
                 net.minecraft.network.chat.ComponentSerialization.CODEC.fieldOf("text").forGetter(Choice::text),
-                ResourceLocation.CODEC.listOf().optionalFieldOf("actions", List.of()).forGetter(Choice::actions),
-                Codec.STRING.optionalFieldOf("goto").forGetter(Choice::gotoLabel),
-                ResourceLocation.CODEC.optionalFieldOf("cutscene").forGetter(Choice::cutscene),
-                Codec.BOOL.optionalFieldOf("end", false).forGetter(Choice::end))
+                        ConditionCodec.limited(ResourceLocation.CODEC, SpecLimits.MAX_LIST, "actions")
+                                .optionalFieldOf("actions", List.of()).forGetter(Choice::actions),
+                        Codec.STRING.optionalFieldOf("goto").forGetter(Choice::gotoLabel),
+                        ResourceLocation.CODEC.optionalFieldOf("cutscene").forGetter(Choice::cutscene),
+                        Codec.BOOL.optionalFieldOf("end", false).forGetter(Choice::end),
+                        ConditionCodec.CODEC.optionalFieldOf("requires").forGetter(Choice::requires))
                 .apply(i, Choice::new));
     }
 

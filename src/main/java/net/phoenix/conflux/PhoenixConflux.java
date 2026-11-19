@@ -19,7 +19,6 @@ import net.phoenix.conflux.common.ending.EpilogueTrees;
 import net.phoenix.conflux.common.ending.GlowShrooms;
 import net.phoenix.conflux.common.panoptic.PanopticLeaves;
 import net.phoenix.conflux.common.puzzle.LogicBlocks;
-import net.phoenix.conflux.dimension.*;
 import net.phoenix.conflux.common.dimension.particles.DimensionParticleTypes;
 import net.phoenix.conflux.common.dimension.worldgen.ConfluxWorldGenLayers;
 import net.phoenix.conflux.common.hatch.ConfluxHatches;

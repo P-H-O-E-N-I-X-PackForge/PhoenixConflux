@@ -124,26 +124,34 @@ public final class PanopticTreeRender {
 
     public static void draw(PanopticEngineMachine engine, float partialTick, PoseStack poseStack,
                             MultiBufferSource buffer, int packedLight, double distance) {
-        float growth = engine.shownGrowth();
-        String discipline = engine.getDiscipline();
-        int step = Math.max(1, Math.round(growth * GROWTH_STEPS));
-        Built built = CACHE.computeIfAbsent(new Key(engine.getTreeSeed(), String.valueOf(discipline), step),
-                k -> build(k.seed(), discipline, k.step()));
-
+        String discipline = TreeVolume.discipline != null ? TreeVolume.discipline : engine.getDiscipline();
         Direction back = engine.getFrontFacing().getOpposite();
         float seconds = (engine.getOffsetTimer() + partialTick) / 20f;
-        int lod = distance < 36 ? 0 : distance < 100 ? 1 : 2;
-
         poseStack.pushPose();
         poseStack.translate(0.5 + back.getStepX() * WELL_DEPTH, 0.0, 0.5 + back.getStepZ() * WELL_DEPTH);
+        drawTree(engine.getTreeSeed(), discipline, engine.shownGrowth(), seconds, poseStack, buffer, packedLight,
+                distance);
+        poseStack.popPose();
+    }
+
+    /** Draws a tree with its foot at the origin of the pose, grown as far as {@code growth}, 0 to 1. */
+    public static void drawTree(long seed, String discipline, float growth, float seconds, PoseStack poseStack,
+                                MultiBufferSource buffer, int packedLight, double distance) {
+        int step = Math.max(1, Math.round(growth * GROWTH_STEPS));
+        Built built = CACHE.computeIfAbsent(new Key(seed, String.valueOf(discipline), step),
+                k -> build(k.seed(), discipline, k.step()));
+        int lod = distance < 36 ? 0 : distance < 100 ? 1 : 2;
+        float t = seconds;
+
+        poseStack.pushPose();
         VertexConsumer out = buffer.getBuffer(RenderType.entityCutoutNoCull(WHITE));
         PoseStack.Pose pose = poseStack.last();
 
         float height = Math.max(1f, built.params().height());
         for (int i = 0; i < built.branches().size(); i++) {
-            drawBranch(out, pose, built, i, seconds, height, packedLight, lod);
+            drawBranch(out, pose, built, i, t, height, packedLight, lod);
         }
-        drawLeaves(out, pose, built, seconds, height, lod);
+        drawLeaves(out, pose, built, t, height, lod);
         poseStack.popPose();
     }
 

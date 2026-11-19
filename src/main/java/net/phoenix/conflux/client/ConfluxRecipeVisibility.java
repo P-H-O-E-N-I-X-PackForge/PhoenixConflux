@@ -111,7 +111,8 @@ public final class ConfluxRecipeVisibility {
         String now = signature(ClientResearchCache.getDisciplineInfo().disciplineId());
         if (now.equals(builtFor)) return;
         builtFor = now;
-        if (ModList.get().isLoaded("emi")) ConfluxEmiRefresh.reloadRecipes();
+        // EMI rebuilds its recipes, JEI hides and unhides the ones that changed
+        com.gregtechceu.gtceu.api.recipe.gui.viewer.GTViewerVisibility.refresh();
     }
 
     public static void builtNow() {

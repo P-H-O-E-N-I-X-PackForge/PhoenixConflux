@@ -1,121 +1,83 @@
 package net.phoenix.conflux.cinema;
 
-import net.minecraft.nbt.CompoundTag;
-import net.minecraft.nbt.ListTag;
-import net.minecraft.nbt.StringTag;
-import net.minecraft.nbt.Tag;
+import net.phoenix.conflux.PhoenixConflux;
+import net.phoenix.conflux.cinema.spec.ActionSpec;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.server.packs.resources.ResourceManager;
-import net.minecraft.server.packs.resources.SimpleJsonResourceReloadListener;
-import net.minecraft.util.profiling.ProfilerFiller;
-import net.minecraft.world.entity.player.Player;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.neoforge.event.AddReloadListenerEvent;
-import net.phoenix.conflux.PhoenixConflux;
 
-import com.google.gson.Gson;
-import com.google.gson.JsonElement;
-import com.mojang.serialization.Codec;
-import com.mojang.serialization.JsonOps;
-import com.mojang.serialization.codecs.RecordCodecBuilder;
-
-import java.util.HashMap;
-import java.util.List;
 import java.util.Map;
-import java.util.Optional;
+import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
 
-@EventBusSubscriber(modid = PhoenixConflux.MOD_ID)
-public final class CutsceneActions extends SimpleJsonResourceReloadListener {
+public final class CutsceneActions {
 
-    public static final CutsceneActions INSTANCE = new CutsceneActions();
+    private static final long LOG_EVERY_MS = 5000L;
+    private static final Map<UUID, Long> LAST_LOGGED = new ConcurrentHashMap<>();
 
-    private static final String USED_TAG = "phoenixconflux_cutscene_actions";
-    private static final String GROUPS_TAG = "phoenixconflux_cutscene_groups";
+    private CutsceneActions() {}
 
-    public record Action(Optional<ResourceLocation> cutscene, boolean once, Optional<String> exclusiveGroup,
-                         int permissionLevel, List<String> commands) {
-
-        public static final Codec<Action> CODEC = RecordCodecBuilder.create(i -> i.group(
-                ResourceLocation.CODEC.optionalFieldOf("cutscene").forGetter(Action::cutscene),
-                Codec.BOOL.optionalFieldOf("once", true).forGetter(Action::once),
-                Codec.STRING.optionalFieldOf("exclusive_group").forGetter(Action::exclusiveGroup),
-                Codec.intRange(0, 4).optionalFieldOf("permission_level", 2).forGetter(Action::permissionLevel),
-                Codec.STRING.listOf().optionalFieldOf("commands", List.of()).forGetter(Action::commands))
-                .apply(i, Action::new));
-    }
-
-    private Map<ResourceLocation, Action> actions = Map.of();
-
-    private CutsceneActions() {
-        super(new Gson(), "cutscene_actions");
-    }
-
-    @SubscribeEvent
-    public static void addReloadListener(AddReloadListenerEvent event) {
-        event.addListener(INSTANCE);
-    }
-
-    @Override
-    protected void apply(Map<ResourceLocation, JsonElement> jsons, ResourceManager resourceManager,
-                         ProfilerFiller profiler) {
-        Map<ResourceLocation, Action> loaded = new HashMap<>();
-        jsons.forEach((id, json) -> Action.CODEC.parse(JsonOps.INSTANCE, json)
-                .resultOrPartial(error -> PhoenixConflux.LOGGER.error("Failed to load cutscene action {}: {}", id, error))
-                .ifPresent(action -> loaded.put(id, action)));
-        actions = Map.copyOf(loaded);
-        PhoenixConflux.LOGGER.info("Loaded {} cutscene action(s)", actions.size());
-    }
-
-    public static void trigger(ServerPlayer player, ResourceLocation cutsceneId, ResourceLocation actionId) {
-        Action action = INSTANCE.actions.get(actionId);
+    public static void trigger(ServerPlayer player, long token, ResourceLocation cutscene, ResourceLocation actionId) {
+        CutsceneSessions.Session session = CutsceneSessions.check(player, token, cutscene);
+        if (session == null) {
+            refuse(player, "it is not in that cutscene", cutscene, actionId);
+            return;
+        }
+        if (session.replay) return;
+        if (!CutsceneSessions.allowAction(player, session)) {
+            refuse(player, "it is asking too often", cutscene, actionId);
+            return;
+        }
+        if (!session.actions.contains(actionId)) {
+            refuse(player, "that cutscene does not run that action", cutscene, actionId);
+            return;
+        }
+        ActionSpec action = CutsceneData.action(actionId);
         if (action == null) {
-            PhoenixConflux.LOGGER.warn("Cutscene {} asked for unknown action {}", cutsceneId, actionId);
+            PhoenixConflux.LOGGER.warn("Cutscene {} asked for the action {}, which no file defines", cutscene,
+                    actionId);
             return;
         }
-        ResourceLocation session = Cutscenes.activeCutscene(player);
-        if (session == null || !session.equals(cutsceneId) ||
-                (action.cutscene().isPresent() && !action.cutscene().get().equals(cutsceneId))) {
-            PhoenixConflux.LOGGER.warn("Rejected cutscene action {} from {} (cutscene {}, session {})",
-                    actionId, player.getGameProfile().getName(), cutsceneId, session);
+        if (action.cutscene().isPresent() && !action.cutscene().get().equals(cutscene)) {
+            refuse(player, "the action belongs to another cutscene", cutscene, actionId);
+            return;
+        }
+        if (action.requires().isPresent() && !action.requires().get().test(new PlayerFacts(player))) return;
+
+        long now = player.level().getGameTime();
+        if (action.once() && CutsceneProgress.used(player, actionId)) return;
+        if (!action.once() && action.cooldownTicks() > 0 && CutsceneProgress.cooldownUntil(player, actionId) > now)
+            return;
+        if (action.exclusiveGroup().isPresent() && CutsceneProgress.groupUsed(player, action.exclusiveGroup().get())) {
             return;
         }
 
-        CompoundTag data = persisted(player);
-        ListTag used = data.getList(USED_TAG, Tag.TAG_STRING);
-        ListTag groups = data.getList(GROUPS_TAG, Tag.TAG_STRING);
-        if (action.once() && used.contains(StringTag.valueOf(actionId.toString()))) return;
-        if (action.exclusiveGroup().isPresent() &&
-                groups.contains(StringTag.valueOf(action.exclusiveGroup().get())))
-            return;
+        CutsceneProgress.markUsed(player, actionId);
+        action.exclusiveGroup().ifPresent(group -> CutsceneProgress.markGroup(player, group));
+        if (action.cooldownTicks() > 0) CutsceneProgress.setCooldown(player, actionId, now + action.cooldownTicks());
+        for (String flag : action.setFlags()) CutsceneProgress.setFlag(player, flag);
+        for (String flag : action.clearFlags()) CutsceneProgress.clearFlag(player, flag);
 
-        used.add(StringTag.valueOf(actionId.toString()));
-        data.put(USED_TAG, used);
-        action.exclusiveGroup().ifPresent(group -> {
-            groups.add(StringTag.valueOf(group));
-            data.put(GROUPS_TAG, groups);
-        });
-
-        var source = player.createCommandSourceStack().withPermission(action.permissionLevel()).withSuppressedOutput();
+        var source = player.createCommandSourceStack().withPermission(action.effectivePermission())
+                .withSuppressedOutput();
         for (String command : action.commands()) {
-            player.server.getCommands().performPrefixedCommand(source, command);
+            try {
+                player.server.getCommands().performPrefixedCommand(source, command);
+            } catch (RuntimeException e) {
+                PhoenixConflux.LOGGER.error("The action {} could not run \"{}\"", actionId, command, e);
+            }
         }
     }
 
-    public static int reset(ServerPlayer player) {
-        CompoundTag data = persisted(player);
-        int cleared = data.getList(USED_TAG, Tag.TAG_STRING).size();
-        data.remove(USED_TAG);
-        data.remove(GROUPS_TAG);
-        return cleared;
+    private static void refuse(ServerPlayer player, String why, ResourceLocation cutscene, ResourceLocation action) {
+        long now = System.currentTimeMillis();
+        Long last = LAST_LOGGED.get(player.getUUID());
+        if (last != null && now - last < LOG_EVERY_MS) return;
+        LAST_LOGGED.put(player.getUUID(), now);
+        PhoenixConflux.LOGGER.warn("Refused the cutscene action {} from {} (cutscene {}): {}", action,
+                player.getGameProfile().getName(), cutscene, why);
     }
 
-    private static CompoundTag persisted(ServerPlayer player) {
-        CompoundTag root = player.getPersistentData();
-        if (!root.contains(Player.PERSISTED_NBT_TAG, Tag.TAG_COMPOUND)) {
-            root.put(Player.PERSISTED_NBT_TAG, new CompoundTag());
-        }
-        return root.getCompound(Player.PERSISTED_NBT_TAG);
+    static void forget(UUID player) {
+        LAST_LOGGED.remove(player);
     }
 }

@@ -31,7 +31,11 @@ public final class ConfluxShaders {
 
     public static ShaderInstance VOID_BLACK_HOLE;
 
+    /** The Panoptic tree seen in three dimensions: see fx_tree.fsh. */
+    public static ShaderInstance FX_TREE;
+
     public static void onRegisterShaders(RegisterShadersEvent event) {
+        register(event, "phoenixconflux:fx_tree", DefaultVertexFormat.POSITION, s -> FX_TREE = s);
         register(event, "phoenixconflux:phoenix_nebula", DefaultVertexFormat.POSITION, s -> NEBULA = s);
         register(event, "phoenixconflux:void_galaxy", DefaultVertexFormat.POSITION, s -> VOID_GALAXY = s);
         register(event, "phoenixconflux:cinema_void_galaxy", DefaultVertexFormat.POSITION, s -> CINEMA_VOID_GALAXY = s);

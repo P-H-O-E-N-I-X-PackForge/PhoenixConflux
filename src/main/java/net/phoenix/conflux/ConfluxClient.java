@@ -30,6 +30,7 @@ public final class ConfluxClient {
     private ConfluxClient() {}
 
     public static void init(IEventBus modBus) {
+        net.phoenix.conflux.client.ConfluxViewerRules.register();
         modBus.addListener(ConfluxClient::registerDynamicPipeModels);
         modBus.addListener(net.phoenix.conflux.client.ConfluxShaders::onRegisterShaders);
     }
@@ -97,6 +98,7 @@ public final class ConfluxClient {
             ConfluxEditorCommand.register(event);
             ExportSpritesCommand.register(event);
             TerrainPreviewCommand.register(event);
+            net.phoenix.conflux.client.PanopticStyleCommand.register(event);
         }
     }
 }

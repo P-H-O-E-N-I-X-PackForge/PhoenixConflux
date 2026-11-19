@@ -32,7 +32,6 @@ import net.phoenix.conflux.PhoenixConflux;
 import net.phoenix.conflux.common.dimension.worldgen.*;
 import net.phoenix.conflux.common.structure.ConfluxStructure;
 import net.phoenix.conflux.worldgen.TerrainProfile;
-import net.phoenix.conflux.dimension.worldgen.*;
 
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.MapCodec;

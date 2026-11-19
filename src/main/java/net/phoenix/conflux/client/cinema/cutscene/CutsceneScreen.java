@@ -26,6 +26,7 @@ import net.phoenix.conflux.client.cinema.cutscene.CutscenePage.Choice;
 import net.phoenix.conflux.client.cinema.cutscene.CutscenePage.CutsceneImage;
 import net.phoenix.conflux.client.cinema.cutscene.background.CutsceneBackground;
 import net.phoenix.conflux.network.C2SCutsceneActionPacket;
+import net.phoenix.conflux.network.C2SCutsceneFinishedPacket;
 import net.phoenix.conflux.network.C2SCutsceneRequestPacket;
 
 import com.mojang.blaze3d.systems.RenderSystem;
@@ -35,9 +36,11 @@ import org.lwjgl.glfw.GLFW;
 
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 
 public class CutsceneScreen extends Screen {
 
@@ -56,6 +59,7 @@ public class CutsceneScreen extends Screen {
 
     private final ResourceLocation id;
     private final CutsceneDefinition definition;
+    private final CutsceneManager.Session session;
     private final Map<String, Integer> labels = new HashMap<>();
     private final long startMillis = Util.getMillis();
     private final RandomSource random = RandomSource.create();
@@ -69,6 +73,18 @@ public class CutsceneScreen extends Screen {
     private float outroAt = -1;
     private boolean pageActionsSent;
     private boolean closed;
+    private boolean finishedSent;
+    private boolean failed;
+
+    // what the effects of the page are doing
+    private final Set<Integer> firedEffects = new HashSet<>();
+    private float flashStart = -100f;
+    private float flashDuration = 0.1f;
+    private int flashColor = 0xFFFFFF;
+    private float shakeStart = -100f;
+    private float shakeDuration = 0.1f;
+    private float shakeStrength;
+    private final Set<CutsceneImage> broken = new HashSet<>();
 
     private CutsceneMusic music;
     private float pushedMusicVolume = -1;
@@ -89,10 +105,11 @@ public class CutsceneScreen extends Screen {
         }
     }
 
-    public CutsceneScreen(ResourceLocation id, CutsceneDefinition definition) {
+    public CutsceneScreen(ResourceLocation id, CutsceneDefinition definition, CutsceneManager.Session session) {
         super(Component.empty());
         this.id = id;
         this.definition = definition;
+        this.session = session;
         this.pageStart = definition.textStart();
         List<CutscenePage> pages = definition.pages();
         for (int i = 0; i < pages.size(); i++) {
@@ -103,6 +120,39 @@ public class CutsceneScreen extends Screen {
                 }
             });
         }
+        // the first page the player gets to see: pages with a condition that is not true for them are passed over
+        int first = firstPlayable(0);
+        if (first < 0) {
+            outroAt = 0f;
+        } else {
+            page = first;
+            targetPage = first;
+        }
+    }
+
+    private int firstPlayable(int from) {
+        List<CutscenePage> pages = definition.pages();
+        for (int i = Math.max(0, from); i < pages.size(); i++) {
+            if (session.met(pages.get(i).requires())) return i;
+        }
+        return -1;
+    }
+
+    /** The choices the player can pick: those whose condition is true for them. */
+    private List<Choice> visibleChoices() {
+        List<Choice> all = currentPage().choices();
+        if (all.isEmpty()) return all;
+        List<Choice> out = new ArrayList<>(all.size());
+        for (Choice choice : all) if (session.met(choice.requires())) out.add(choice);
+        return out;
+    }
+
+    /** Where a page goes next when it has no choices: its first branch that is true, else its jump, else the next page. */
+    private int nextTarget(CutscenePage current) {
+        for (CutscenePage.Branch branch : current.branches()) {
+            if (session.met(Optional.of(branch.requires()))) return resolve(Optional.of(branch.gotoLabel()), page + 1);
+        }
+        return resolve(current.gotoLabel(), page + 1);
     }
 
     @Override
@@ -120,7 +170,7 @@ public class CutsceneScreen extends Screen {
 
     private void layoutPage() {
         TextSettings text = definition.text();
-        int wrapWidth = Math.max(40, (int) (width * text.maxWidth() / text.scale()));
+int wrapWidth = Math.max(40, (int) (width * text.maxWidth() / Math.max(0.1f, text.scale())));
         List<FormattedCharSequence> lines = font.split(currentPage().content(), wrapWidth);
 
         List<Glyph> result = new ArrayList<>();
@@ -173,7 +223,7 @@ public class CutsceneScreen extends Screen {
     }
 
     private boolean choicesVisible(float time) {
-        return !currentPage().choices().isEmpty() && outroAt < 0 && pageEndingAt < 0 &&
+        return !visibleChoices().isEmpty() && outroAt < 0 && pageEndingAt < 0 &&
                 time - pageStart - pageRevealEnd() >= CHOICE_DELAY;
     }
 
@@ -190,9 +240,39 @@ public class CutsceneScreen extends Screen {
             pageActionsSent = true;
             sendActions(currentPage().actions());
         }
-        if (definition.autoAdvance() >= 0 && currentPage().choices().isEmpty() && time >= pageStart &&
+        runEffects(time);
+        if (definition.autoAdvance() >= 0 && visibleChoices().isEmpty() && time >= pageStart &&
                 time - pageStart - pageRevealEnd() >= definition.autoAdvance()) {
             advance(time);
+        }
+    }
+
+    private void runEffects(float time) {
+        float pageTime = time - pageStart;
+        if (pageTime < 0) return;
+        List<CutscenePage.Effect> effects = currentPage().effects();
+        for (int i = 0; i < effects.size(); i++) {
+            CutscenePage.Effect effect = effects.get(i);
+            if (effect.at() > pageTime || !firedEffects.add(i)) continue;
+            switch (effect.type()) {
+                case SOUND -> {
+                    if (minecraft == null) break;
+                    SoundEvent event = BuiltInRegistries.SOUND_EVENT.getOptional(effect.sound().get())
+                            .orElseGet(() -> SoundEvent.createVariableRangeEvent(effect.sound().get()));
+                    minecraft.getSoundManager().play(SimpleSoundInstance.forUI(event,
+                            Mth.clamp(effect.pitch(), 0.1f, 4f), Mth.clamp(effect.volume(), 0f, 4f)));
+                }
+                case FLASH -> {
+                    flashStart = time;
+                    flashDuration = Math.max(0.05f, effect.duration());
+                    flashColor = effect.color() & 0xFFFFFF;
+                }
+                case SHAKE -> {
+                    shakeStart = time;
+                    shakeDuration = Math.max(0.05f, effect.duration());
+                    shakeStrength = Mth.clamp(effect.strength(), 0f, 32f);
+                }
+            }
         }
     }
 
@@ -205,13 +285,13 @@ public class CutsceneScreen extends Screen {
         }
         CutscenePage current = currentPage();
         if (!current.choices().isEmpty()) return;
-        leavePage(time, current.end() ? -1 : resolve(current.gotoLabel(), page + 1));
+leavePage(time, current.end() ? -1 : nextTarget(current));
     }
 
     private void select(int index) {
         float time = now();
-        if (!choicesVisible(time) || index < 0 || index >= currentPage().choices().size()) return;
-        Choice choice = currentPage().choices().get(index);
+        if (!choicesVisible(time) || index < 0 || index >= visibleChoices().size()) return;
+        Choice choice = visibleChoices().get(index);
         if (minecraft != null) {
             minecraft.getSoundManager()
                     .play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK.value(), 0.8f, 0.25f));
@@ -219,7 +299,11 @@ public class CutsceneScreen extends Screen {
         sendActions(choice.actions());
         if (choice.cutscene().isPresent()) {
 
-            PacketDistributor.sendToServer(new C2SCutsceneRequestPacket(choice.cutscene().get()));
+// a replay never leads on to another cutscene
+            if (!session.replay()) {
+                PacketDistributor.sendToServer(
+                        new C2SCutsceneRequestPacket(session.token(), id, choice.cutscene().get()));
+            }
             startOutro(time);
         } else if (choice.end()) {
             startOutro(time);
@@ -239,10 +323,11 @@ public class CutsceneScreen extends Screen {
     }
 
     private void leavePage(float time, int target) {
-        if (target < 0 || target >= definition.pages().size()) {
+        int playable = target < 0 ? -1 : firstPlayable(target);
+        if (playable < 0 || playable >= definition.pages().size()) {
             startOutro(time);
         } else {
-            targetPage = target;
+            targetPage = playable;
             pageEndingAt = time;
         }
     }
@@ -254,6 +339,7 @@ public class CutsceneScreen extends Screen {
         completedAt = NOT_COMPLETED;
         soundedGlyphs = 0;
         pageActionsSent = false;
+        firedEffects.clear();
         layoutPage();
     }
 
@@ -264,8 +350,10 @@ public class CutsceneScreen extends Screen {
     }
 
     private void sendActions(List<ResourceLocation> actions) {
+        // what a cutscene does only happens the first time: a replay shows it and nothing more
+        if (session.replay()) return;
         for (ResourceLocation action : actions) {
-            PacketDistributor.sendToServer(new C2SCutsceneActionPacket(id, action));
+            PacketDistributor.sendToServer(new C2SCutsceneActionPacket(session.token(), id, action));
         }
     }
 
@@ -324,6 +412,18 @@ public class CutsceneScreen extends Screen {
 
     @Override
     public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+        if (failed) return;
+        try {
+            renderCutscene(graphics, mouseX, mouseY);
+        } catch (RuntimeException e) {
+            // a cutscene that cannot be drawn must not keep the player from the game
+            failed = true;
+            PhoenixConflux.LOGGER.error("The cutscene {} could not be drawn, so it was closed", id, e);
+            close();
+        }
+    }
+
+    private void renderCutscene(GuiGraphics graphics, int mouseX, int mouseY) {
         float time = now();
         update(time);
         if (closed) return;
@@ -332,6 +432,12 @@ public class CutsceneScreen extends Screen {
         float black = 1 - smooth(clamp01((time - definition.blackDuration()) / Math.max(0.01f, definition.fadeIn())));
         float pageAlpha = pageEndingAt < 0 ? 1 : 1 - clamp01((time - pageEndingAt) / PAGE_FADE_OUT);
 
+        float shake = shakeStart < 0 || time - shakeStart > shakeDuration ? 0f :
+                shakeStrength * (1f - (time - shakeStart) / shakeDuration);
+        graphics.pose().pushPose();
+        if (shake > 0.01f) {
+            graphics.pose().translate((random.nextFloat() - 0.5f) * 2f * shake, (random.nextFloat() - 0.5f) * 2f * shake, 0);
+        }
         definition.background().render(graphics,
                 new CutsceneBackground.BackgroundContext(width, height, time, global, mouseX, mouseY));
         if (black > 0) graphics.fill(0, 0, width, height, argb(black * global, 0x000000));
@@ -343,6 +449,10 @@ public class CutsceneScreen extends Screen {
         renderChoices(graphics, time, mouseX, mouseY, global);
         renderHints(graphics, time, global);
         graphics.pose().popPose();
+        graphics.pose().popPose();
+        float flash = flashStart < 0 || time - flashStart > flashDuration ? 0f :
+                1f - (time - flashStart) / flashDuration;
+        if (flash > 0.01f) graphics.fill(0, 0, width, height, argb(flash * global, flashColor));
         updateMusic(time, global);
     }
 
@@ -356,8 +466,11 @@ public class CutsceneScreen extends Screen {
             float appear = smooth(clamp01(t / Math.max(0.01f, animation.fadeIn())));
             float a = appear * alpha;
             if (a <= 0.01f) continue;
+            if (broken.contains(image)) continue;
             float cx = image.x() * width + (1 - appear) * animation.slideX();
             float cy = image.y() * height + (1 - appear) * animation.slideY() + Mth.sin(time * 2f) * animation.bob();
+            try {
+
 
             if (image.texture().isPresent()) {
                 renderTexture(graphics, image, cx, cy, a);
@@ -375,6 +488,10 @@ public class CutsceneScreen extends Screen {
                 pose.popPose();
             } else {
                 entityFor(image).ifPresent(entity -> renderEntity(graphics, image, entity, cx, cy, time, a));
+            }
+            } catch (RuntimeException e) {
+                graphics.setColor(1f, 1f, 1f, 1f);
+                if (broken.add(image)) PhoenixConflux.LOGGER.error("A picture of the cutscene {} could not be drawn", id, e);
             }
         }
     }
@@ -403,10 +520,16 @@ public class CutsceneScreen extends Screen {
         ResourceLocation type = image.entity().get();
         if (type.equals(PLAYER)) return Optional.ofNullable(minecraft.player);
         return entities.computeIfAbsent(image, img -> {
-            Optional<LivingEntity> entity = EntityType.byString(type.toString())
-                    .map(t -> t.create(minecraft.level))
-                    .filter(LivingEntity.class::isInstance)
-                    .map(LivingEntity.class::cast);
+            Optional<LivingEntity> entity;
+            try {
+                entity = EntityType.byString(type.toString())
+                        .map(t -> t.create(minecraft.level))
+                        .filter(LivingEntity.class::isInstance)
+                        .map(LivingEntity.class::cast);
+            } catch (RuntimeException e) {
+                PhoenixConflux.LOGGER.error("Cutscene {} could not make the entity {}", id, type, e);
+                entity = Optional.empty();
+            }
             if (entity.isEmpty()) PhoenixConflux.LOGGER.warn("Cutscene {} can't show entity {}", id, type);
             return entity;
         });
@@ -477,7 +600,7 @@ public class CutsceneScreen extends Screen {
         float alpha = smooth(clamp01((time - pageStart - pageRevealEnd() - CHOICE_DELAY) / CHOICE_FADE_IN)) * global;
         if (alpha < 0.05f) return;
 
-        List<Choice> choices = currentPage().choices();
+        List<Choice> choices = visibleChoices();
         float rowHeight = (font.lineHeight + 7) * CHOICE_SCALE;
         float y = textBottom() + 18;
         PoseStack pose = graphics.pose();
@@ -524,7 +647,7 @@ public class CutsceneScreen extends Screen {
                     argb(0.45f * global, 0xFFFFFF), false);
         }
 
-        boolean waiting = definition.autoAdvance() < 0 && currentPage().choices().isEmpty() && outroAt < 0 &&
+        boolean waiting = definition.autoAdvance() < 0 && visibleChoices().isEmpty() && outroAt < 0 &&
                 pageEndingAt < 0 && time >= pageStart && time - pageStart - pageRevealEnd() > 0.3f;
         if (waiting) {
             float pulse = 0.55f + 0.35f * Mth.sin(time * 4f);
@@ -565,9 +688,20 @@ public class CutsceneScreen extends Screen {
     }
 
     @Override
+    public void tick() {
+        // dying, or leaving the world, ends a cutscene
+        if (minecraft == null || minecraft.player == null || !minecraft.player.isAlive()) close();
+    }
+
+    @Override
     public void removed() {
         if (music != null && minecraft != null) minecraft.getSoundManager().stop(music);
         music = null;
+        // tell the server it is over, so it forgets the session; one that is replaced by another is ignored
+        if (!finishedSent && minecraft != null && minecraft.getConnection() != null) {
+            finishedSent = true;
+            PacketDistributor.sendToServer(new C2SCutsceneFinishedPacket(session.token(), id));
+        }
     }
 
     private static float clamp01(float value) {

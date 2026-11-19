@@ -5,6 +5,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.sounds.SoundSource;
 import net.phoenix.conflux.client.cinema.cutscene.background.CutsceneBackground;
 import net.phoenix.conflux.client.cinema.cutscene.background.CutsceneBackgrounds;
+import net.phoenix.conflux.cinema.spec.SpecLimits;
 
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.DataResult;
@@ -32,7 +33,8 @@ public record CutsceneDefinition(
                                  List<ResourceLocation> onFinish) {
 
     public static final Codec<CutsceneDefinition> CODEC = RecordCodecBuilder.create(i -> i.group(
-            CutscenePage.CODEC.listOf().fieldOf("pages").forGetter(CutsceneDefinition::pages),
+            ConditionCodec.limited(CutscenePage.CODEC, SpecLimits.MAX_PAGES, "pages").fieldOf("pages")
+                    .forGetter(CutsceneDefinition::pages),
             Codec.FLOAT.optionalFieldOf("black_duration", 2f).forGetter(CutsceneDefinition::blackDuration),
             Codec.FLOAT.optionalFieldOf("fade_in", 3f).forGetter(CutsceneDefinition::fadeIn),
             Codec.FLOAT.optionalFieldOf("text_delay").forGetter(CutsceneDefinition::textDelay),
@@ -48,8 +50,8 @@ public record CutsceneDefinition(
                     .forGetter(CutsceneDefinition::background),
             SoundSettings.CODEC.optionalFieldOf("sound").forGetter(CutsceneDefinition::sound),
             MusicSettings.CODEC.optionalFieldOf("music").forGetter(CutsceneDefinition::music),
-            ResourceLocation.CODEC.listOf().optionalFieldOf("on_finish", List.of())
-                    .forGetter(CutsceneDefinition::onFinish))
+            ConditionCodec.limited(ResourceLocation.CODEC, SpecLimits.MAX_LIST, "on_finish")
+                    .optionalFieldOf("on_finish", List.of()).forGetter(CutsceneDefinition::onFinish))
             .apply(i, CutsceneDefinition::new));
 
     public float textStart() {
