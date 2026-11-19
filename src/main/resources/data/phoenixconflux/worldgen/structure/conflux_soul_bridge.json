@@ -1,0 +1,9 @@
+{
+  "type": "phoenixconflux:conflux_decor",
+  "biomes": "phoenixconflux:sealed_b",
+  "step": "surface_structures",
+  "spawn_overrides": {},
+  "terrain_adaptation": "none",
+  "kind": "soul_bridge",
+  "theme": "sealed_b"
+}

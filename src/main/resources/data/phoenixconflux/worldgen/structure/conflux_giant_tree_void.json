@@ -1,0 +1,8 @@
+{
+  "type": "phoenixconflux:conflux_giant_tree",
+  "biomes": "phoenixconflux:void",
+  "step": "surface_structures",
+  "spawn_overrides": {},
+  "terrain_adaptation": "none",
+  "theme": "void"
+}

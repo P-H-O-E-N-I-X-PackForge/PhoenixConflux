@@ -1,0 +1,14 @@
+{
+  "structures": [
+    {
+      "structure": "phoenixconflux:conflux_soul_bridge",
+      "weight": 1
+    }
+  ],
+  "placement": {
+    "type": "minecraft:random_spread",
+    "spacing": 30,
+    "separation": 10,
+    "salt": 72013
+  }
+}

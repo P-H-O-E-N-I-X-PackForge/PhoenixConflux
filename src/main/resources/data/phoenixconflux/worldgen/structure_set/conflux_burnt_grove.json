@@ -1,0 +1,14 @@
+{
+  "structures": [
+    {
+      "structure": "phoenixconflux:conflux_burnt_grove",
+      "weight": 1
+    }
+  ],
+  "placement": {
+    "type": "minecraft:random_spread",
+    "spacing": 20,
+    "separation": 7,
+    "salt": 72001
+  }
+}

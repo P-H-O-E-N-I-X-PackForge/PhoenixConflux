@@ -119,10 +119,7 @@ public class EtherealSpawnGenerator extends ChunkGenerator {
         chunk.setBlockState(chestPos, chest, false);
 
         var chestEntity = new net.minecraft.world.level.block.entity.ChestBlockEntity(chestPos, chest);
-        chestEntity.setLootTable(
-                net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.LOOT_TABLE,
-                        PhoenixConflux.id("chests/ethereal_spawn")),
-                chestPos.asLong());
+        EtherealSpawnChest.fill(chestEntity);
         chunk.setBlockEntity(chestEntity);
     }
 

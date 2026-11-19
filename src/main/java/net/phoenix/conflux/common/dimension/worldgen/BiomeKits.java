@@ -39,7 +39,7 @@ public final class BiomeKits {
                 List.of("minecraft:flowering_azalea", "minecraft:lily_of_the_valley"),
                 List.of("minecraft:fern", "sculk_moss"), 1.5f, 1.2f, 1.4f);
         kit("sculk_depths", List.of(tree("sculk_spire", 4, 10, 0.5f)), List.of(), List.of(), 0.45f, 0f, 0f);
-        kit("sculk_shriek", List.of(tree("sculk_spire", 3, 8, 0.4f)), List.of(), List.of("sculk_carpet"), 0.3f, 0f,
+        kit("sculk_shriek", List.of(tree("sculk_spire", 3, 8, 0.4f)), List.of(), List.of("sculk_carpet"), 0.9f, 0f,
                 1.5f);
         kit("sculk_hollow", List.of(tree("mushroom_tree", 5, 9, 0.6f)),
                 List.of("minecraft:red_mushroom", "minecraft:brown_mushroom"), List.of("minecraft:fern"), 1.4f, 1.6f,
@@ -129,6 +129,9 @@ public final class BiomeKits {
                 List.of("phoenixconflux:sculk_sapling"));
         more("sculk_hollow", List.of(tree("glow_shroom_green", 5, 9, 0.3f), tree("glow_shroom_blue", 4, 7, 0.15f)),
                 List.of());
+        // the Shrieker Cavern had only a few spires and no wood at all: echo and blackwood trees among the sculk
+        more("sculk_shriek", List.of(tree("echo_tree", 5, 8, 0.45f), tree("blackwood_tree", 6, 10, 0.3f),
+                tree("willow_tree", 5, 8, 0.15f)), List.of());
         more("sculk_marsh", List.of(tree("willow_tree", 5, 9, 0.4f)), List.of("phoenixconflux:willow_sapling"));
         more("sculk_thicket", List.of(tree("blackwood_tree", 7, 12, 0.3f), tree("echo_tree", 5, 8, 0.2f)), List.of());
         more("void_island", join(List.of(tree("null_tree", 5, 9, 0.3f), tree("wisteria_tree", 5, 8, 0.35f)),

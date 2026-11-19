@@ -124,8 +124,9 @@ public class ConfluxPiece extends StructurePiece {
     }
 
     private static BoundingBox boxFor(Kind kind, BlockPos o) {
-        return new BoundingBox(o.getX() - kind.radiusX - 1, o.getY() - 14, o.getZ() - kind.radiusZ - 1,
-                o.getX() + kind.radiusX + 1, o.getY() + kind.height, o.getZ() + kind.radiusZ + 1);
+        int m = TerrainBlend.MARGIN + 1;
+        return new BoundingBox(o.getX() - kind.radiusX - m, o.getY() - 14, o.getZ() - kind.radiusZ - m,
+                o.getX() + kind.radiusX + m, o.getY() + kind.height, o.getZ() + kind.radiusZ + m);
     }
 
     @Override
@@ -194,6 +195,7 @@ public class ConfluxPiece extends StructurePiece {
         }
 
         void prepare(Kind k) {
+            TerrainBlend.ring(level, box, origin, -k.radiusX, -k.radiusZ, k.radiusX, k.radiusZ, k.height);
             for (int dx = -k.radiusX; dx <= k.radiusX; dx++) {
                 for (int dz = -k.radiusZ; dz <= k.radiusZ; dz++) {
                     BlockPos column = origin.offset(dx, 0, dz);
@@ -361,7 +363,9 @@ public class ConfluxPiece extends StructurePiece {
                         else p.set(win ? p.t.window : (hash(x, y, z) % 6 == 0 ? p.t.wallAlt : p.t.wall), x, y, z);
                     }
                 }
-                if (ring <= 3) p.set(p.t.slab, x, 4, z);
+                // a roof the walls hold up: full blocks over them, then a slab only where there is a block under it
+                if (ring <= 2) p.set(p.t.wall, x, 4, z);
+                if (ring <= 1) p.set(p.t.slab, x, 5, z);
             }
         }
         p.chest(cx - toward, 0, cz + 1);
@@ -423,8 +427,11 @@ public class ConfluxPiece extends StructurePiece {
                     }
                 }
 
-                p.set(p.t.slab, dx, 6, dz);
-                if (abs(dz) <= 3 && abs(dx) <= 7) p.set(p.t.slab, dx, 7, dz);
+                // stepped roof: each slab sits on a full block, so there are no gaps and nothing floats
+                p.set(p.t.wall, dx, 6, dz);
+                if (abs(dz) <= 3 && abs(dx) <= 7) {
+                    p.set(abs(dz) <= 1 && abs(dx) <= 6 ? p.t.wall : p.t.slab, dx, 7, dz);
+                }
                 if (abs(dz) <= 1 && abs(dx) <= 6) p.set(p.t.slab, dx, 8, dz);
             }
         }

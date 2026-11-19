@@ -18,13 +18,19 @@
   },
   "carvers": {},
   "features": [[], [], [], [], [], [], [], [], [], [], []],
+  "creature_spawn_probability": 0.25,
   "spawners": {
     "monster": [
       { "type": "minecraft:zombie", "weight": 80, "minCount": 2, "maxCount": 4 },
       { "type": "minecraft:skeleton", "weight": 70, "minCount": 2, "maxCount": 3 },
       { "type": "minecraft:enderman", "weight": 3, "minCount": 1, "maxCount": 1 }
     ],
-    "creature": [],
+    "creature": [
+      { "type": "minecraft:sheep", "weight": 12, "minCount": 2, "maxCount": 4 },
+      { "type": "minecraft:cow", "weight": 8, "minCount": 2, "maxCount": 4 },
+      { "type": "minecraft:pig", "weight": 6, "minCount": 2, "maxCount": 3 },
+      { "type": "minecraft:chicken", "weight": 6, "minCount": 2, "maxCount": 4 }
+    ],
     "ambient": [],
     "water_creature": [],
     "water_ambient": [],

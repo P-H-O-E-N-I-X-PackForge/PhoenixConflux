@@ -1,0 +1,14 @@
+{
+  "structures": [
+    {
+      "structure": "phoenixconflux:conflux_bone_amphitheatre",
+      "weight": 1
+    }
+  ],
+  "placement": {
+    "type": "minecraft:random_spread",
+    "spacing": 30,
+    "separation": 10,
+    "salt": 72015
+  }
+}

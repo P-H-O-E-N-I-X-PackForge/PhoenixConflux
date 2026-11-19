@@ -4,6 +4,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.BlockTags;
+import net.minecraft.tags.ItemTags;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.RotatedPillarBlock;
@@ -43,29 +44,47 @@ public final class EpilogueTrees {
     private static final Map<String, BlockEntry<Block>> LEAVES = new HashMap<>();
     private static final Map<String, BlockEntry<EpilogueSaplingBlock>> SAPLINGS = new HashMap<>();
 
+    /** Four planks from a log, the way vanilla does it. */
+    static void planksFrom(net.minecraft.world.level.ItemLike log, String id, String from,
+                           com.tterrag.registrate.providers.RegistrateRecipeProvider prov) {
+        net.minecraft.data.recipes.ShapelessRecipeBuilder
+                .shapeless(net.minecraft.data.recipes.RecipeCategory.BUILDING_BLOCKS, PLANKS.get(id).get(), 4)
+                .requires(log)
+                .unlockedBy("has_log", com.tterrag.registrate.providers.RegistrateRecipeProvider.has(log))
+                .save(prov, net.phoenix.conflux.PhoenixConflux.id(id + "_planks_from_" + from));
+    }
+
     private static void wood(String id, String name) {
         LOGS.put(id, REGISTRATE
                 .block(id + "_log", RotatedPillarBlock::new)
                 .initialProperties(() -> Blocks.OAK_LOG)
-                .tag(BlockTags.LOGS, BlockTags.MINEABLE_WITH_AXE)
+                .tag(BlockTags.LOGS, BlockTags.LOGS_THAT_BURN, BlockTags.MINEABLE_WITH_AXE)
                 .blockstate((ctx, prov) -> prov.logBlock(ctx.get()))
                 .lang(name + " Log")
-                .simpleItem()
+                .recipe((ctx, prov) -> planksFrom(ctx.get(), id, "log", prov))
+                .item()
+                .tag(ItemTags.LOGS, ItemTags.LOGS_THAT_BURN)
+                .build()
                 .register());
         STRIPPED.put(id, REGISTRATE
                 .block(id + "_stripped_log", RotatedPillarBlock::new)
                 .initialProperties(() -> Blocks.STRIPPED_OAK_LOG)
-                .tag(BlockTags.LOGS, BlockTags.MINEABLE_WITH_AXE)
+                .tag(BlockTags.LOGS, BlockTags.LOGS_THAT_BURN, BlockTags.MINEABLE_WITH_AXE)
                 .blockstate((ctx, prov) -> prov.logBlock(ctx.get()))
                 .lang("Stripped " + name + " Log")
-                .simpleItem()
+                .recipe((ctx, prov) -> planksFrom(ctx.get(), id, "stripped_log", prov))
+                .item()
+                .tag(ItemTags.LOGS, ItemTags.LOGS_THAT_BURN)
+                .build()
                 .register());
         PLANKS.put(id, REGISTRATE
                 .block(id + "_planks", Block::new)
                 .initialProperties(() -> Blocks.OAK_PLANKS)
                 .tag(BlockTags.PLANKS, BlockTags.MINEABLE_WITH_AXE)
                 .lang(name + " Planks")
-                .simpleItem()
+                .item()
+                .tag(ItemTags.PLANKS)
+                .build()
                 .register());
         LEAVES.put(id, REGISTRATE
                 .block(id + "_leaves", Block::new)
@@ -78,7 +97,11 @@ public final class EpilogueTrees {
                                 prov.modLoc("block/" + ctx.getName()))
                         .renderType("minecraft:cutout_mipped")))
                 .lang(name + " Leaves")
-                .simpleItem()
+                .loot((lt, block) -> lt.add(block, lt.createLeavesDrops(block, SAPLINGS.get(id).get(), 0.05F, 0.0625F,
+                        0.083333336F, 0.1F)))
+                .item()
+                .tag(ItemTags.LEAVES)
+                .build()
                 .register());
         SAPLINGS.put(id, REGISTRATE
                 .block(id + "_sapling", p -> new EpilogueSaplingBlock(p, id))

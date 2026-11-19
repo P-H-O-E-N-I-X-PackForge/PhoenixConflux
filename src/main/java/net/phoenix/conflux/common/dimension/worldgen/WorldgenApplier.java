@@ -367,8 +367,19 @@ public class WorldgenApplier {
         net.minecraft.world.level.block.state.BlockState below = level.getBlockState(pos.below());
         if (below.isAir()) return null;
         Block expected = biomes == null ? null : biomes.groundBlockAt(x, z);
-        if (expected != null && below.getBlock() != expected) return null;
+        if (expected != null && below.getBlock() != expected && !surfaceVariant(expected, below)) return null;
         return pos;
+    }
+
+    /** Ground that is the biome's surface worn by its neighbours: sculk next to moss, for one. */
+    private static boolean surfaceVariant(Block expected, net.minecraft.world.level.block.state.BlockState below) {
+        if (expected == net.minecraft.world.level.block.Blocks.SCULK) {
+            return below.is(net.minecraft.world.level.block.Blocks.MOSS_BLOCK) ||
+                    below.is(net.minecraft.world.level.block.Blocks.SCULK_CATALYST) ||
+                    below.is(net.minecraft.world.level.block.Blocks.TUFF) ||
+                    below.is(net.minecraft.world.level.block.Blocks.DEEPSLATE);
+        }
+        return false;
     }
 
     private static boolean underTree(WorldGenLevel level, BlockPos base) {

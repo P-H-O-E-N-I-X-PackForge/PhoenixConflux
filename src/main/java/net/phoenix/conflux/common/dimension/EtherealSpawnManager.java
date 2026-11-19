@@ -50,6 +50,7 @@ public class EtherealSpawnManager {
         if (server == null) return;
 
         ServerLevel etherealDim = getOrCreateEtherealDimension(server);
-        player.teleportTo(etherealDim, 0.5, 65, 0.5, 0, 0);
+        // a few blocks north of the chest, looking south at it, with the choosing screen beyond
+        player.teleportTo(etherealDim, 0.5, 65, -3.5, 0, 0);
     }
 }

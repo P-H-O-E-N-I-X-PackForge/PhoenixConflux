@@ -1,0 +1,17 @@
+{
+  "replace": false,
+  "values": [
+    "minecraft:podzol",
+    "minecraft:mycelium",
+    "minecraft:moss_block",
+    "minecraft:rooted_dirt",
+    "minecraft:coarse_dirt",
+    "minecraft:mud",
+    "minecraft:sculk",
+    "minecraft:end_stone",
+    "minecraft:warped_nylium",
+    "minecraft:crimson_nylium",
+    "minecraft:basalt",
+    "minecraft:netherrack"
+  ]
+}

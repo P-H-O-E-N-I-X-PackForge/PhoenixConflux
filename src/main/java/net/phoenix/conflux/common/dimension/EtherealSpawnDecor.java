@@ -62,6 +62,19 @@ public final class EtherealSpawnDecor {
         PhoenixConflux.LOGGER.info("[Conflux] Built {} screen(s) in the ethereal spawn", screens.size());
     }
 
+    /**
+     * Puts the chest in the middle of the platform back with what a new player is given: the books and the guide.
+     * Used by {@code /conflux dimension spawndecor}, for a world made before the chest held them.
+     */
+    public static void resetChest(ServerLevel level) {
+        BlockPos pos = new BlockPos(0, 65, 0);
+        level.setBlock(pos, Blocks.CHEST.defaultBlockState(), 3);
+        if (level.getBlockEntity(pos) instanceof net.minecraft.world.level.block.entity.ChestBlockEntity chest) {
+            EtherealSpawnChest.fill(chest);
+            chest.setChanged();
+        }
+    }
+
     public static int clear(ServerLevel level) {
         var block = CinemaBlocks.CINEMA_SCREEN.get();
         int removed = 0;

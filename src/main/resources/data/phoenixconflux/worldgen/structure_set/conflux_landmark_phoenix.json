@@ -1,0 +1,14 @@
+{
+  "structures": [
+    {
+      "structure": "phoenixconflux:conflux_landmark_phoenix",
+      "weight": 1
+    }
+  ],
+  "placement": {
+    "type": "minecraft:random_spread",
+    "spacing": 36,
+    "separation": 12,
+    "salt": 72016
+  }
+}

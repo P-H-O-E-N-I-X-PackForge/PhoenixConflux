@@ -212,17 +212,24 @@ public class CinemaScreenRenderer implements BlockEntityRenderer<CinemaScreenBlo
         double cdy = cam.y - (be.getBlockPos().getY() + 0.5);
         double cdz = cam.z - (be.getBlockPos().getZ() + 0.5);
         minBorder = (float) Math.min(0.06, Math.sqrt(cdx * cdx + cdy * cdy + cdz * cdz) * 0.005);
-        RenderSystem.depthMask(false);
+        // the plate itself writes depth, so a screen in front of another hides the items and text of the one behind it;
+        // what is drawn on the plate does not, as those layers sit a hair apart
+        RenderSystem.depthMask(true);
         beginBatch();
 
         if (layout.header != null) {
             fill(m, new CinemaLayout.Rect(layout.plate.x0(), layout.plate.y0(), layout.plate.x1(), layout.header.y0()),
                     PLATE_Z, 0xFF090C16, clip);
             fill(m, layout.header, PLATE_Z, 0xFF0D1220, clip);
-            fill(m, new CinemaLayout.Rect(layout.header.x0(), layout.header.y0(), layout.header.x1(),
-                    layout.header.y0() + 0.012f), PLATE_Z + LAYER, (accent & 0xFFFFFF) | 0xFF000000, clip);
         } else {
             fill(m, layout.plate, PLATE_Z, 0xFF090C16, clip);
+        }
+        flushBatch();
+        RenderSystem.depthMask(false);
+        beginBatch();
+        if (layout.header != null) {
+            fill(m, new CinemaLayout.Rect(layout.header.x0(), layout.header.y0(), layout.header.x1(),
+                    layout.header.y0() + 0.012f), PLATE_Z + LAYER, (accent & 0xFFFFFF) | 0xFF000000, clip);
         }
         border(m, layout.plate, PLATE_Z + LAYER, 0.014f, (accent & 0xFFFFFF) | 0xFF000000, clip);
 

@@ -15,8 +15,9 @@
       "pages": [
         "WELCOME TO THE CONFLUX\nThis is a threshold. What you become next is a choice, and you make it once.\n@button Begin | next",
         "HOW THESE SCREENS WORK\nClick a button, or an icon with an outline, to use it. Use the arrows to turn the page, or right-click anywhere else on a screen to go to the next one. A page that shows a picture of something can be clicked to open it.",
+        "THE CHEST\nThere is a chest in the middle of the platform. Take everything in it: your books, the Archives terminal, and a guide with everything these screens say.",
         "WHAT TO LOOK FOR\nThis wall, west of the middle: what the Conflux is, what research costs and the five kinds of data, the HUD bar, and Continuum, the sky.",
-        "AND ON THE OTHER SIDES\nNorth: the Phoenix. East: the Sculk, what committing means, and what happens after you choose. South: the Void and the choosing screen. Read the three paths before you pick one.",
+        "AND ON THE OTHER SIDES\nNorth: the Phoenix. East: the Sculk, what committing means, and what happens after you choose. South: the Void and the choosing screen. Read the three paths carefully before you pick one.",
         "WHEN YOU ARE READY\nUse the choosing screen to the south. Your first choice is free."
       ]
     },
@@ -213,9 +214,12 @@
       "color": "#FFFFFF",
       "background": "nebula",
       "pages": [
+        "BEFORE YOU CHOOSE\nTake your time. This place explains itself, if you read it. You choose once, and it matters.\n@button Next | next\n@if no_discipline\n@nohint",
+        "HOW TO READ THE SCREENS\nWalk up to one. Click a button, or an icon with an outline, to use it. Click the arrows, or right-click anywhere else on the screen, to turn the page.\n@button Next | next\n@if no_discipline\n@nohint",
+        "THE CHEST\nIn the middle of this platform is a chest. Take everything in it: your books, the Archives terminal, and a guide that holds everything these screens say, to read again any time.\n@button Next | next\n@if no_discipline\n@nohint",
+        "READ THEM CAREFULLY\nThe Phoenix is north, the Sculk east, the Void south of you. The walls to the west explain the Conflux, research and data. Read all of it before you pick.\n@button Next | next\n@if no_discipline\n@nohint",
         "THE CHOICE\nYour first choice is free.\n@button Choose your path | open_discipline_picker\n@if no_discipline\n@nohint",
         "CHANGING IT LATER\nYou can change your path by abandoning it at a research terminal, for a cost in research data. Once you have committed it is ten times as much.\n@button Choose your path | open_discipline_picker\n@if no_discipline\n@nohint",
-        "READY?\nRead the screens around you first if you have not.\n@button Choose your path | open_discipline_picker\n@if no_discipline\n@nohint",
         "YOUR PATH\nYou follow {discipline}.\n@button Enter your realm | command:conflux dimension enter\n@if has_discipline\n@nohint",
         "CHANGING YOUR PATH\nAbandon it at a research terminal. It costs research data, and ten times as much once you have committed.\n@if has_discipline\n@nohint"
       ]

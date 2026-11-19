@@ -1,0 +1,14 @@
+{
+  "structures": [
+    {
+      "structure": "phoenixconflux:conflux_listening_post",
+      "weight": 1
+    }
+  ],
+  "placement": {
+    "type": "minecraft:random_spread",
+    "spacing": 22,
+    "separation": 8,
+    "salt": 72006
+  }
+}

@@ -45,14 +45,19 @@ public class ConfluxStructure extends Structure {
         int reach = Math.max(k.radiusX(), k.radiusZ());
         int low = Integer.MAX_VALUE;
         int high = Integer.MIN_VALUE;
+        int[] samples = new int[9];
+        int n = 0;
         for (int dx = -1; dx <= 1; dx++) {
             for (int dz = -1; dz <= 1; dz++) {
                 int h = generator.getFirstOccupiedHeight(cx + dx * k.radiusX(), cz + dz * k.radiusZ(),
                         Heightmap.Types.WORLD_SURFACE_WG, heights, randomState);
                 low = Math.min(low, h);
                 high = Math.max(high, h);
+                samples[n++] = h;
             }
         }
+        java.util.Arrays.sort(samples);
+        int ground = samples[n / 2];
 
         for (int dx = -2; dx <= 2; dx++) {
             for (int dz = -2; dz <= 2; dz++) {
@@ -62,7 +67,7 @@ public class ConfluxStructure extends Structure {
             }
         }
 
-        if (high - low > k.maxSlope()) return Optional.empty();
+        if (high - low > Math.min(k.maxSlope(), 5)) return Optional.empty();
         if (low <= generator.getSeaLevel() + 2) return Optional.empty();
         if (generator instanceof DisciplineChunkGenerator discipline &&
                 discipline.landformNear(cx, cz, reach + 8, randomState)) {
@@ -70,7 +75,7 @@ public class ConfluxStructure extends Structure {
         }
 
         long seed = context.random().nextLong();
-        BlockPos origin = new BlockPos(cx, high, cz);
+        BlockPos origin = new BlockPos(cx, ground, cz);
         return Optional.of(new GenerationStub(origin,
                 builder -> builder.addPiece(new ConfluxPiece(k, theme, origin, seed))));
     }

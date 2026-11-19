@@ -12,5 +12,6 @@ public class DisciplineSkyEffectsRegistrar {
     @SubscribeEvent
     public static void onRegisterDimensionSpecialEffects(RegisterDimensionSpecialEffectsEvent event) {
         event.register(PhoenixConflux.id("discipline"), new DisciplineSkyEffects());
+        event.register(PhoenixConflux.id("ethereal_spawn"), new EtherealSpawnSkyEffects());
     }
 }

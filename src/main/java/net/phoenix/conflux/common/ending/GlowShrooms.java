@@ -54,10 +54,19 @@ public final class GlowShrooms {
         var stem = REGISTRATE.block(color + "_bioshroom_stem", RotatedPillarBlock::new)
                 .initialProperties(() -> Blocks.MUSHROOM_STEM)
                 .properties(p -> p.sound(SoundType.FUNGUS))
-                .tag(BlockTags.MINEABLE_WITH_AXE)
+                .tag(BlockTags.LOGS, BlockTags.LOGS_THAT_BURN, BlockTags.MINEABLE_WITH_AXE)
                 .blockstate((ctx, prov) -> prov.logBlock(ctx.get()))
                 .lang(name + " Bioshroom Stem")
-                .simpleItem()
+                .recipe((ctx, prov) -> net.minecraft.data.recipes.ShapelessRecipeBuilder
+                        .shapeless(net.minecraft.data.recipes.RecipeCategory.BUILDING_BLOCKS,
+                                Blocks.OAK_PLANKS, 4)
+                        .requires(ctx.get())
+                        .unlockedBy("has_stem",
+                                com.tterrag.registrate.providers.RegistrateRecipeProvider.has(ctx.get()))
+                        .save(prov, net.phoenix.conflux.PhoenixConflux.id(color + "_bioshroom_stem_to_planks")))
+                .item()
+                .tag(net.minecraft.tags.ItemTags.LOGS, net.minecraft.tags.ItemTags.LOGS_THAT_BURN)
+                .build()
                 .register();
         SETS.put(color, new Set(cap, glow, stem));
     }

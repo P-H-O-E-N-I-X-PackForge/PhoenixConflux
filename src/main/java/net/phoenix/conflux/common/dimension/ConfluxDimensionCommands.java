@@ -45,8 +45,10 @@ public class ConfluxDimensionCommands {
                                                 return 0;
                                             }
                                             EtherealSpawnDecor.build(spawn);
+                                            EtherealSpawnDecor.resetChest(spawn);
                                             ctx.getSource().sendSuccess(
-                                                    () -> Component.literal("Rebuilt the ethereal spawn's screens."),
+                                                    () -> Component.literal(
+                                                            "Rebuilt the ethereal spawn's screens and its chest."),
                                                     true);
                                             return Command.SINGLE_SUCCESS;
                                         })

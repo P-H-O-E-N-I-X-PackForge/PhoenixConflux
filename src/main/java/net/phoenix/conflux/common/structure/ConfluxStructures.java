@@ -21,6 +21,16 @@ public final class ConfluxStructures {
     public static final DeferredHolder<StructurePieceType, StructurePieceType> PIECE = PIECES.register("conflux_piece",
             () -> (StructurePieceType) ConfluxPiece::new);
 
+    public static final DeferredHolder<StructureType<?>, StructureType<GiantTreeStructure>> GIANT_TREE = TYPES
+            .register("conflux_giant_tree", () -> (StructureType<GiantTreeStructure>) () -> GiantTreeStructure.CODEC);
+    public static final DeferredHolder<StructurePieceType, StructurePieceType> GIANT_TREE_PIECE = PIECES
+            .register("conflux_giant_tree_piece", () -> (StructurePieceType) GiantTreePiece::new);
+
+    public static final DeferredHolder<StructureType<?>, StructureType<DecorStructure>> DECOR = TYPES
+            .register("conflux_decor", () -> (StructureType<DecorStructure>) () -> DecorStructure.CODEC);
+    public static final DeferredHolder<StructurePieceType, StructurePieceType> DECOR_PIECE = PIECES
+            .register("conflux_decor_piece", () -> (StructurePieceType) DecorPiece::new);
+
     private ConfluxStructures() {}
 
     public static void init(IEventBus modBus) {

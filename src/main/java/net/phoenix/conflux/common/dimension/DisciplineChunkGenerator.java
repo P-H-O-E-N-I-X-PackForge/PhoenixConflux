@@ -510,7 +510,17 @@ public class DisciplineChunkGenerator extends ChunkGenerator {
     }
 
     @Override
-    public void spawnOriginalMobs(WorldGenRegion level) {}
+    public void spawnOriginalMobs(WorldGenRegion level) {
+        // the passive animals (sheep for wool and beds, cows, pigs, chickens) the biome lists, placed as the chunk is made
+        ChunkPos pos = level.getCenter();
+        net.minecraft.core.Holder<net.minecraft.world.level.biome.Biome> biome = level
+                .getBiome(pos.getWorldPosition().atY(level.getMaxBuildHeight() - 1));
+        net.minecraft.world.level.levelgen.WorldgenRandom random = new net.minecraft.world.level.levelgen.WorldgenRandom(
+                new net.minecraft.world.level.levelgen.LegacyRandomSource(
+                        net.minecraft.world.level.levelgen.RandomSupport.generateUniqueSeed()));
+        random.setDecorationSeed(level.getSeed(), pos.getMinBlockX(), pos.getMinBlockZ());
+        net.minecraft.world.level.NaturalSpawner.spawnMobsForChunkGeneration(level, biome, pos, random);
+    }
 
     @Override
     public void applyBiomeDecoration(WorldGenLevel level, ChunkAccess chunk, StructureManager structureManager) {
@@ -555,7 +565,9 @@ public class DisciplineChunkGenerator extends ChunkGenerator {
         Registry<net.minecraft.world.level.levelgen.structure.Structure> registry = level.registryAccess()
                 .registryOrThrow(net.minecraft.core.registries.Registries.STRUCTURE);
         for (net.minecraft.world.level.levelgen.structure.Structure structure : registry) {
-            if (!(structure instanceof ConfluxStructure)) continue;
+            if (!(structure instanceof ConfluxStructure) &&
+                    !(structure instanceof net.phoenix.conflux.common.structure.GiantTreeStructure) &&
+                    !(structure instanceof net.phoenix.conflux.common.structure.DecorStructure)) continue;
             random.setFeatureSeed(decorationSeed, index++, 0);
             for (net.minecraft.world.level.levelgen.structure.StructureStart start : structureManager
                     .startsForStructure(section, structure)) {
@@ -870,7 +882,7 @@ public class DisciplineChunkGenerator extends ChunkGenerator {
                     Blocks.DEAD_BUSH.defaultBlockState(), Blocks.CRIMSON_ROOTS.defaultBlockState(),
                     Blocks.MAGMA_BLOCK.defaultBlockState(), 40, SHAPE_STREAK, 1.25, 0);
 
-            case "sculk" -> new GardenTheme(Blocks.SCULK.defaultBlockState(), Blocks.MOSS_BLOCK.defaultBlockState(),
+            case "sculk" -> new GardenTheme(Blocks.MOSS_BLOCK.defaultBlockState(), Blocks.ROOTED_DIRT.defaultBlockState(),
                     Blocks.MOSS_CARPET.defaultBlockState(), Blocks.FLOWERING_AZALEA.defaultBlockState(),
                     Blocks.VERDANT_FROGLIGHT.defaultBlockState(), 60, SHAPE_RING, 1.5, 0);
 

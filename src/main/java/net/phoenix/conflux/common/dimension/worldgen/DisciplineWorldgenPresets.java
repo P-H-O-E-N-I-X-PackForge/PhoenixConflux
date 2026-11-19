@@ -77,6 +77,7 @@ public class DisciplineWorldgenPresets {
                 .decorations(
                         Arrays.asList(
                                 new WorldgenProfile.TreeConfig("phoenix_oak", 4, 7, 0.5f),
+                                new WorldgenProfile.TreeConfig("canopy_phoenix", 14, 22, 0.3f),
                                 new WorldgenProfile.TreeConfig("dead_tree", 4, 7, 0.2f),
                                 new WorldgenProfile.TreeConfig("fire_tree", 5, 9, 0.15f),
                                 new WorldgenProfile.TreeConfig("rubber_tree", 5, 8, 0.12f)),
@@ -156,6 +157,7 @@ public class DisciplineWorldgenPresets {
                 .decorations(
                         Arrays.asList(
                                 new WorldgenProfile.TreeConfig("moss_oak", 4, 7, 0.5f),
+                                new WorldgenProfile.TreeConfig("canopy_sculk", 14, 24, 0.35f),
                                 new WorldgenProfile.TreeConfig("sculk_tree", 3, 6, 0.15f),
                                 new WorldgenProfile.TreeConfig("rubber_tree", 5, 8, 0.12f)),
                         Arrays.asList("sculk_flower", "glowing_vine"),
@@ -234,6 +236,7 @@ public class DisciplineWorldgenPresets {
                 .decorations(
                         Arrays.asList(
                                 new WorldgenProfile.TreeConfig("cherry_tree", 5, 8, 0.45f),
+                                new WorldgenProfile.TreeConfig("canopy_void", 14, 24, 0.35f),
                                 new WorldgenProfile.TreeConfig("crystalline_tree", 6, 12, 0.15f),
                                 new WorldgenProfile.TreeConfig("rubber_tree", 5, 8, 0.12f)),
                         Arrays.asList("void_flower", "ethereal_crystal"),
@@ -310,6 +313,7 @@ public class DisciplineWorldgenPresets {
                 .decorations(
                         Arrays.asList(
                                 new WorldgenProfile.TreeConfig("birch_grove", 5, 8, 0.45f),
+                                new WorldgenProfile.TreeConfig("canopy_sealed_a", 14, 22, 0.3f),
                                 new WorldgenProfile.TreeConfig("metal_tree", 5, 8, 0.15f),
                                 new WorldgenProfile.TreeConfig("rubber_tree", 5, 8, 0.12f)),
                         Arrays.asList("copper_flower"),
@@ -386,6 +390,7 @@ public class DisciplineWorldgenPresets {
                 .decorations(
                         Arrays.asList(
                                 new WorldgenProfile.TreeConfig("warped_tree", 4, 8, 0.5f),
+                                new WorldgenProfile.TreeConfig("canopy_sealed_b", 14, 24, 0.35f),
                                 new WorldgenProfile.TreeConfig("rubber_tree", 5, 8, 0.12f)),
                         Arrays.asList("warped_flower", "soul_lantern"),
                         Arrays.asList("warped_moss", "soul_vines"),

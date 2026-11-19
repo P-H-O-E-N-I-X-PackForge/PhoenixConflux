@@ -1,0 +1,9 @@
+{
+  "type": "phoenixconflux:conflux_decor",
+  "biomes": "phoenixconflux:sealed_a",
+  "step": "surface_structures",
+  "spawn_overrides": {},
+  "terrain_adaptation": "none",
+  "kind": "dead_factory",
+  "theme": "sealed_a"
+}
