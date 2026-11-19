@@ -20,8 +20,22 @@ public final class ResearchTreeEditStore {
 
     private ResearchTreeEditStore() {}
 
-    private static Path root(MinecraftServer server) {
+    /** The edits made in one world, from before the editor wrote to the config folder. Still read, but never written. */
+    private static Path worldRoot(MinecraftServer server) {
         return server.getWorldPath(LevelResource.ROOT).resolve("conflux_edits");
+    }
+
+    /**
+     * Where the editor saves, and where a tree can be written by hand: {@code config/phoenix_conflux/research/<namespace>/<path>.json}
+     * adds a tree or replaces the one with that id, and an empty {@code <path>.deleted} next to it removes it. Every
+     * world reads it, and it goes with the pack, so research can be changed without a new mod version.
+     */
+    public static Path configRoot() {
+        return net.neoforged.fml.loading.FMLPaths.CONFIGDIR.get().resolve("phoenix_conflux").resolve("research");
+    }
+
+    private static Path root(MinecraftServer server) {
+        return configRoot();
     }
 
     public static String apply(MinecraftServer server, ResourceLocation id, String json) {
@@ -85,7 +99,26 @@ public final class ResearchTreeEditStore {
     }
 
     public static void overlay(MinecraftServer server, ResearchTreeRegistry registry) {
-        Path root = root(server);
+        overlayFrom(worldRoot(server), registry);
+        overlayFrom(configRoot(), registry);
+    }
+
+    /** Writes every tree as it is now into the config folder, leaving any file that is already there. */
+    public static int export(ResearchTreeRegistry registry) throws IOException {
+        int written = 0;
+        for (var entry : registry.rawJson().entrySet()) {
+            ResourceLocation id = entry.getKey();
+            Path file = configRoot().resolve(id.getNamespace()).resolve(id.getPath() + ".json");
+            if (Files.exists(file)) continue;
+            Files.createDirectories(file.getParent());
+            JsonObject parsed = JsonParser.parseString(entry.getValue()).getAsJsonObject();
+            Files.writeString(file, new com.google.gson.GsonBuilder().setPrettyPrinting().create().toJson(parsed));
+            written++;
+        }
+        return written;
+    }
+
+    private static void overlayFrom(Path root, ResearchTreeRegistry registry) {
         if (!Files.isDirectory(root)) return;
         try (Stream<Path> files = Files.walk(root)) {
             files.filter(p -> p.toString().endsWith(".json") || p.toString().endsWith(".deleted")).forEach(file -> {
