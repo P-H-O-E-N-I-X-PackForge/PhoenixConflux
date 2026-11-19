@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "building",
+  "ingredients": [
+    {
+      "item": "phoenixconflux:void_log"
+    }
+  ],
+  "result": {
+    "count": 4,
+    "id": "phoenixconflux:void_planks"
+  }
+}

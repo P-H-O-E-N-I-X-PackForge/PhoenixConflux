@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "building",
+  "ingredients": [
+    {
+      "item": "phoenixconflux:willow_stripped_log"
+    }
+  ],
+  "result": {
+    "count": 4,
+    "id": "phoenixconflux:willow_planks"
+  }
+}
