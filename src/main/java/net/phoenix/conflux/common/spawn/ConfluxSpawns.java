@@ -133,7 +133,11 @@ public final class ConfluxSpawns extends SimpleJsonResourceReloadListener {
             if (entry.air()) {
                 at = new BlockPos(x, (int) player.getY() + random.nextInt(14) - 2, z);
             } else {
-                int y = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
+                // only from a chunk that is already there: asking the level for the height of any other makes the server
+                // wait for it to be generated, which with a slow chunk can be minutes
+                var loaded = level.getChunkSource().getChunkNow(x >> 4, z >> 4);
+                if (loaded == null) continue;
+                int y = loaded.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z) + 1;
                 at = new BlockPos(x, y, z);
                 if (!level.getBlockState(at.below()).isSolid()) continue;
             }

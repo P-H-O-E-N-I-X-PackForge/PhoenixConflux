@@ -1,0 +1,72 @@
+{
+  "title": "Dawn of Current",
+  "description": "LV, MV and HV. The first machines that run on more than steam and stubbornness.",
+  "group": "Tiers",
+  "order": 1,
+  "nodes": [
+    {
+      "id": "phoenixconflux:tier_lv",
+      "title": "Low Voltage",
+      "lore": "Placeholder. The machines, recipes and multiblocks that open at Low Voltage are filled in here.",
+      "icon": "gtceu:lv_machine_hull",
+      "position": [
+        0,
+        0
+      ],
+      "prerequisites": [],
+      "cost": {
+        "material": 100
+      },
+      "unlocks": [
+        {
+          "type": "flag",
+          "value": "tier_lv"
+        }
+      ]
+    },
+    {
+      "id": "phoenixconflux:tier_mv",
+      "title": "Medium Voltage",
+      "lore": "Placeholder. The machines, recipes and multiblocks that open at Medium Voltage are filled in here.",
+      "icon": "gtceu:mv_machine_hull",
+      "position": [
+        0,
+        2
+      ],
+      "prerequisites": [
+        "phoenixconflux:tier_lv"
+      ],
+      "cost": {
+        "material": 250
+      },
+      "unlocks": [
+        {
+          "type": "flag",
+          "value": "tier_mv"
+        }
+      ]
+    },
+    {
+      "id": "phoenixconflux:tier_hv",
+      "title": "High Voltage",
+      "lore": "Placeholder. The machines, recipes and multiblocks that open at High Voltage are filled in here.",
+      "icon": "gtceu:hv_machine_hull",
+      "position": [
+        0,
+        4
+      ],
+      "prerequisites": [
+        "phoenixconflux:tier_mv"
+      ],
+      "cost": {
+        "material": 600
+      },
+      "unlocks": [
+        {
+          "type": "flag",
+          "value": "tier_hv"
+        }
+      ]
+    }
+  ]
+}

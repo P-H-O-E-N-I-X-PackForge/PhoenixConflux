@@ -34,9 +34,19 @@ public final class DecorPen {
     public final DecorPalette pal;
     public final String theme;
     public final Random rnd;
+    /** When set, blocks are written straight into this chunk (no lighting or neighbour updates), as terrain is. */
+    private final net.minecraft.world.level.chunk.ChunkAccess chunk;
+    /** Where the ground is at a world column, when the generator can say (it is cached, and it needs no neighbour). */
+    public java.util.function.IntBinaryOperator ground;
     private final ResourceKey<LootTable> loot;
 
     public DecorPen(WorldGenLevel level, BoundingBox box, BlockPos origin, long seed, String theme) {
+        this(level, box, origin, seed, theme, null);
+    }
+
+    public DecorPen(WorldGenLevel level, BoundingBox box, BlockPos origin, long seed, String theme,
+                    net.minecraft.world.level.chunk.ChunkAccess chunk) {
+        this.chunk = chunk;
         this.level = level;
         this.box = box;
         this.origin = origin;
@@ -47,6 +57,15 @@ public final class DecorPen {
         this.loot = ResourceKey.create(Registries.LOOT_TABLE, PhoenixConflux.id("chests/conflux/ruin/" + theme));
     }
 
+    /** The first and last column (as offsets from the origin) that the chunk being written covers. */
+    public int bx1() { return box.minX() - origin.getX(); }
+
+    public int bx2() { return box.maxX() - origin.getX(); }
+
+    public int bz1() { return box.minZ() - origin.getZ(); }
+
+    public int bz2() { return box.maxZ() - origin.getZ(); }
+
     // *** Placing ***
 
     public boolean inside(int x, int y, int z) {
@@ -55,7 +74,14 @@ public final class DecorPen {
 
     public void set(int x, int y, int z, BlockState state) {
         BlockPos pos = origin.offset(x, y, z);
-        if (box.isInside(pos)) level.setBlock(pos, state, 2);
+        if (!box.isInside(pos)) return;
+        if (chunk != null) {
+            if (pos.getY() >= level.getMinBuildHeight() && pos.getY() < level.getMaxBuildHeight()) {
+                chunk.setBlockState(pos, state, false);
+            }
+        } else {
+            level.setBlock(pos, state, 2);
+        }
     }
 
     public BlockState get(int x, int y, int z) {

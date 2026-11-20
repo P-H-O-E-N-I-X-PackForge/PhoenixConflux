@@ -1,0 +1,9 @@
+{
+  "type": "phoenixconflux:conflux_decor",
+  "biomes": "phoenixconflux:void",
+  "step": "surface_structures",
+  "spawn_overrides": {},
+  "terrain_adaptation": "none",
+  "kind": "unlit_atlas",
+  "theme": "void"
+}

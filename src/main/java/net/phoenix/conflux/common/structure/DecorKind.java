@@ -27,6 +27,20 @@ public enum DecorKind {
     SHIFTWARD_GATE("shiftward_gate", 9, 6, 16, 3, 3),
     BONE_AMPHITHEATRE("bone_amphitheatre", 16, 16, 10, 3, 3),
 
+    /** The megastructures: over a hundred blocks across, and rare. */
+    PYRE_COLOSSUS("pyre_colossus", 41, 41, 50, 22, 4),
+    INVERTED_SPIRE("inverted_spire", 35, 35, 80, 4, 4),
+    TUMBLER_VAULT("tumbler_vault", 31, 31, 20, 24, 4),
+    ASH_TITAN("ash_titan", 39, 20, 24, 3, 4),
+    LISTENING_CATHEDRAL("listening_cathedral", 17, 29, 34, 3, 3),
+    MYCELIAL_ARCHIVE("mycelial_archive", 31, 31, 36, 3, 4),
+    UNLIT_ATLAS("unlit_atlas", 25, 25, 42, 3, 3),
+    FOUNDRY_SPINE("foundry_spine", 48, 16, 32, 3, 4),
+    MIRROR_CITADEL("mirror_citadel", 32, 32, 14, 3, 3),
+    BREATHING_VAULT("breathing_vault", 27, 27, 28, 6, 4),
+    /** One in every discipline, in that discipline's own stone. */
+    CONVERGENCE_GATE("convergence_gate", 18, 18, 28, 3, 3),
+
     /** A tall broken obelisk, in the material of whichever discipline it stands in. */
     LANDMARK("landmark", 8, 8, 42, 3, 5),
     /** A trader's camp: tents, a fire, supplies and a wandering trader. */
@@ -51,11 +65,11 @@ public enum DecorKind {
     /** The discipline this structure belongs to, or null for those that appear in every one. */
     public String theme() {
         return switch (this) {
-            case CINDER_FORGE, BURNT_GROVE, PHOENIX_NEST, FUMAROLE_FIELD -> "phoenix";
-            case ECHO_WELL, SUNKEN_LIBRARY, LISTENING_POST -> "sculk";
-            case GRAVITY_ARCH, VOIDGLASS_OBSERVATORY, NULL_GARDEN -> "void";
-            case DEAD_FACTORY, PYLON_FIELD, SILO_BUNKER -> "sealed_a";
-            case SOUL_BRIDGE, SHIFTWARD_GATE, BONE_AMPHITHEATRE -> "sealed_b";
+            case CINDER_FORGE, BURNT_GROVE, PHOENIX_NEST, FUMAROLE_FIELD, PYRE_COLOSSUS, ASH_TITAN -> "phoenix";
+            case ECHO_WELL, SUNKEN_LIBRARY, LISTENING_POST, LISTENING_CATHEDRAL, MYCELIAL_ARCHIVE -> "sculk";
+            case GRAVITY_ARCH, VOIDGLASS_OBSERVATORY, NULL_GARDEN, INVERTED_SPIRE, UNLIT_ATLAS -> "void";
+            case DEAD_FACTORY, PYLON_FIELD, SILO_BUNKER, TUMBLER_VAULT, FOUNDRY_SPINE -> "sealed_a";
+            case SOUL_BRIDGE, SHIFTWARD_GATE, BONE_AMPHITHEATRE, MIRROR_CITADEL, BREATHING_VAULT -> "sealed_b";
             default -> null;
         };
     }

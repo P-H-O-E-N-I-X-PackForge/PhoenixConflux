@@ -72,6 +72,9 @@ public class DisciplineSkyEffects extends DimensionSpecialEffects {
 
             manager.render(poseStack, mc.renderBuffers().bufferSource(), partialTick, skyBrightness);
             mc.renderBuffers().bufferSource().endBatch();
+            // the planets are drawn near the camera with their depth written; the land is drawn after the sky, so without this
+            // anything farther than they are would be hidden behind them
+            RenderSystem.clear(256, Minecraft.ON_OSX);
 
             RenderSystem.getModelViewStack().popMatrix();
             RenderSystem.applyModelViewMatrix();

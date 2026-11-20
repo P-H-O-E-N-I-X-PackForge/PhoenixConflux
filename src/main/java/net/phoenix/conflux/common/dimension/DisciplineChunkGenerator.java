@@ -574,6 +574,9 @@ public class DisciplineChunkGenerator extends ChunkGenerator {
                 start.placeInChunk(level, structureManager, this, random, writable, chunkPos);
             }
         }
+        // the colossi, which are not structures: each chunk builds its own part of any that is near
+        net.phoenix.conflux.common.structure.ColossalSites.build(level, this,
+                level.getLevel().getChunkSource().randomState(), disciplineId, writable);
     }
 
     public void tickLandformPhysics(net.minecraft.server.level.ServerLevel level) {

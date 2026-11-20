@@ -56,6 +56,7 @@ public class ConfluxStructureCommands {
         for (String theme : THEMES) {
             list.add(new Entry("landmark_" + theme, "conflux_landmark_" + theme, DecorKind.LANDMARK, theme));
             list.add(new Entry("camp_" + theme, "conflux_camp_" + theme, DecorKind.MERCHANT_CAMP, theme));
+            list.add(new Entry("gate_" + theme, "conflux_gate_" + theme, DecorKind.CONVERGENCE_GATE, theme));
             list.add(new Entry("gianttree_" + theme, "conflux_giant_tree_" + theme, null, theme));
         }
         return list;

@@ -165,7 +165,7 @@
       "icon": "gtceu:tungsten_steel_ingot",
       "position": [
         -4,
-        4
+        6
       ],
       "prerequisites": [
         "phoenixconflux:mat_alloy_theory"

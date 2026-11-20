@@ -1,0 +1,75 @@
+{
+  "title": "Age of Circuitry",
+  "description": "EV, IV and LuV. Machines that think, and the factories that feed them.",
+  "group": "Tiers",
+  "order": 2,
+  "nodes": [
+    {
+      "id": "phoenixconflux:tier_ev",
+      "title": "Extreme Voltage",
+      "lore": "Placeholder. The machines, recipes and multiblocks that open at Extreme Voltage are filled in here.",
+      "icon": "gtceu:ev_machine_hull",
+      "position": [
+        0,
+        0
+      ],
+      "prerequisites": [],
+      "cost": {
+        "material": 1500,
+        "computational": 300
+      },
+      "unlocks": [
+        {
+          "type": "flag",
+          "value": "tier_ev"
+        }
+      ]
+    },
+    {
+      "id": "phoenixconflux:tier_iv",
+      "title": "Insane Voltage",
+      "lore": "Placeholder. The machines, recipes and multiblocks that open at Insane Voltage are filled in here.",
+      "icon": "gtceu:iv_machine_hull",
+      "position": [
+        0,
+        2
+      ],
+      "prerequisites": [
+        "phoenixconflux:tier_ev"
+      ],
+      "cost": {
+        "material": 4000,
+        "computational": 1000
+      },
+      "unlocks": [
+        {
+          "type": "flag",
+          "value": "tier_iv"
+        }
+      ]
+    },
+    {
+      "id": "phoenixconflux:tier_luv",
+      "title": "Ludicrous Voltage",
+      "lore": "Placeholder. The machines, recipes and multiblocks that open at Ludicrous Voltage are filled in here.",
+      "icon": "gtceu:luv_machine_hull",
+      "position": [
+        0,
+        4
+      ],
+      "prerequisites": [
+        "phoenixconflux:tier_iv"
+      ],
+      "cost": {
+        "material": 10000,
+        "computational": 3000
+      },
+      "unlocks": [
+        {
+          "type": "flag",
+          "value": "tier_luv"
+        }
+      ]
+    }
+  ]
+}

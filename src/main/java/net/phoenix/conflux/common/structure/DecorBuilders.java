@@ -43,6 +43,17 @@ public final class DecorBuilders {
             case BONE_AMPHITHEATRE -> boneAmphitheatre(p);
             case LANDMARK -> landmark(p);
             case MERCHANT_CAMP -> merchantCamp(p);
+            case PYRE_COLOSSUS -> MegaBuilders.pyreColossus(p);
+            case INVERTED_SPIRE -> MegaBuilders.invertedSpire(p);
+            case TUMBLER_VAULT -> MegaBuilders.tumblerVault(p);
+            case ASH_TITAN -> GreatBuilders.ashTitan(p);
+            case LISTENING_CATHEDRAL -> GreatBuilders.listeningCathedral(p);
+            case MYCELIAL_ARCHIVE -> GreatBuilders.mycelialArchive(p);
+            case UNLIT_ATLAS -> GreatBuilders.unlitAtlas(p);
+            case FOUNDRY_SPINE -> GreatBuilders.foundrySpine(p);
+            case MIRROR_CITADEL -> GreatBuilders.mirrorCitadel(p);
+            case BREATHING_VAULT -> GreatBuilders.breathingVault(p);
+            case CONVERGENCE_GATE -> GreatBuilders.convergenceGate(p);
         }
     }
 

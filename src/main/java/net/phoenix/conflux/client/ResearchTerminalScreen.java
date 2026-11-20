@@ -441,7 +441,7 @@ public class ResearchTerminalScreen extends Screen {
     private static final int INDENT = 8;
 
     private List<SideRow> sideRows() {
-        List<String> order = List.of("Foundations", "Discipline", "Dispensations", "Chronicle", "Space");
+        List<String> order = List.of("Basics", "Foundations", "Discipline", "Tiers", "Dispensations", "Chronicle", "Space");
         List<SideRow> rows = new ArrayList<>();
         List<SideRow> pinned = new ArrayList<>();
         for (int i = 0; i < trees.size(); i++) {
