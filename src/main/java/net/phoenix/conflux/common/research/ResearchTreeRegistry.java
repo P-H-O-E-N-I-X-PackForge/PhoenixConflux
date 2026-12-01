@@ -65,7 +65,7 @@ public class ResearchTreeRegistry extends SimpleJsonResourceReloadListener {
         });
         net.minecraft.server.MinecraftServer server = net.neoforged.neoforge.server.ServerLifecycleHooks
                 .getCurrentServer();
-        if (server != null) ResearchTreeEditStore.overlay(server, this);
+        ResearchTreeEditStore.overlay(server, this);
         rebuildDerived();
     }
 

@@ -1004,11 +1004,6 @@ public class DisciplinePickerScreen extends Screen {
     private void commitDiscipline(DisciplineCard card) {
         if (isLocked(card)) return;
         if (minecraft != null && minecraft.player != null) {
-            minecraft.player.displayClientMessage(
-                    Component.literal("§6[Conflux] §7Path chosen: §r" + card.name +
-                            "§7. Entering your discipline realm..."),
-                    false);
-
             PacketDistributor.sendToServer(new C2SChooseDisciplinePacket(card.id));
             PacketDistributor.sendToServer(new C2SDimensionTeleportPacket("enter"));
         }

@@ -10,6 +10,7 @@ import com.gregtechceu.gtceu.client.model.pipe.PipeModel;
 import net.minecraft.MethodsReturnNonnullByDefault;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityType;
@@ -88,19 +89,25 @@ public class ConfluxPipeBlock extends PipeBlock<ConfluxPipeType, ConfluxPipeData
     }
 
     @Override
+    public net.minecraft.network.chat.MutableComponent getName() {
+        return net.minecraft.network.chat.Component.translatableWithFallback(getDescriptionId(),
+                pipeType.dataType().displayName + " Data Pipe");
+    }
+
+    @Override
     public void appendHoverText(net.minecraft.world.item.ItemStack stack,
-                                net.minecraft.world.item.Item.TooltipContext context,
+                                Item.TooltipContext context,
                                 java.util.List<net.minecraft.network.chat.Component> tooltip,
                                 net.minecraft.world.item.TooltipFlag flag) {
         super.appendHoverText(stack, context, tooltip, flag);
         ConfluxDataType dt = pipeType.dataType();
         tooltip.add(net.minecraft.network.chat.Component.literal("Carries ").withStyle(
                 net.minecraft.ChatFormatting.GRAY).append(dt.displayComponent()).append(
-                        net.minecraft.network.chat.Component.literal(" data").withStyle(
-                                net.minecraft.ChatFormatting.GRAY)));
+                net.minecraft.network.chat.Component.literal(" data").withStyle(
+                        net.minecraft.ChatFormatting.GRAY)));
         tooltip.add(net.minecraft.network.chat.Component.literal("Passes " + ConfluxPipeBlockEntity.THROUGHPUT +
                 " u/t per pipe, routed to the nearest machine that takes it").withStyle(
-                        net.minecraft.ChatFormatting.DARK_GRAY));
+                net.minecraft.ChatFormatting.DARK_GRAY));
         tooltip.add(net.minecraft.network.chat.Component.literal("Joins only pipes of its own type").withStyle(
                 net.minecraft.ChatFormatting.DARK_GRAY));
     }

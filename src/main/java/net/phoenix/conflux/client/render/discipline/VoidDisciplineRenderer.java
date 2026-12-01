@@ -30,6 +30,7 @@ public class VoidDisciplineRenderer implements DisciplineRenderer {
     private final Map<ResourceLocation, float[]> nodeGlitch = new HashMap<>();
 
     private final List<ResourceLocation> cachedOrder = new ArrayList<>();
+    private net.phoenix.conflux.common.research.ResearchTree cachedFor = null;
 
     @Override
     public @Nullable String disciplineId() {
@@ -194,7 +195,7 @@ public class VoidDisciplineRenderer implements DisciplineRenderer {
         for (ResearchNode node : ctx.tree().getNodes()) {
             if (!node.isVisible(ctx.unlocked())) continue;
             float[] p = nodePos(node, ctx);
-            drawNode(g, node, p[0], p[1], ctx);
+            DisciplineRenderer.scaled(g, p[0], p[1], node.size, () -> drawNode(g, node, p[0], p[1], ctx));
         }
     }
 
@@ -222,6 +223,17 @@ public class VoidDisciplineRenderer implements DisciplineRenderer {
                 unlocked ? (sel ? 0xFFCCCCFF : 0xFF6666DD) : available ? 0xFF3344AA : 0xFF111133;
         int HW = 17, HH = 7;
 
+        if (sel) {
+            int sa = (int) (100 * (0.6f + 0.4f * pulse));
+            g.pose().pushPose();
+            g.pose().translate(cx, cy, 0f);
+            for (int r = 0; r < 3; r++) {
+                g.fill(-HW - 4, -HH - 4, HW + 4, HH + 4, (sa << 24) | 0x8888FF);
+                g.pose().mulPose(new Quaternionf().rotationZ((float) Math.PI / 3f));
+            }
+            g.pose().popPose();
+        }
+
         g.pose().pushPose();
         g.pose().translate(cx, cy, 0f);
         for (int r = 0; r < 3; r++) {
@@ -246,45 +258,104 @@ public class VoidDisciplineRenderer implements DisciplineRenderer {
         }
         g.pose().popPose();
 
-        if (sel) {
-            int sa = (int) (60 * pulse);
-            g.fill(cx - HR - 4, cy - HR - 4, cx + HR + 4, cy + HR + 4, (sa << 24) | 0x8888FF);
-            g.fill(cx - HR - 3, cy - HR - 3, cx + HR + 3, cy + HR + 3, 0xFF000010);
-        }
-
         if (!node.hidden || unlocked) renderIcon(g, node.icon, cx - 8, cy - 8);
 
-        if (node.isCommitmentNode) {
-            g.fill(cx - 2, cy - HR - 7, cx + 2, cy - HR - 2, 0xFF5555CC);
-        }
+        if (node.isCommitmentNode) net.phoenix.conflux.client.render.CommitmentMark.draw(g, cx, cy, HR, 0x8888FF, pulse);
     }
 
     @Override
     public float[] nodePos(ResearchNode node, RenderContext ctx) {
-        if (cachedOrder.isEmpty()) {
+        ensureOrder(ctx);
+        int idx = cachedOrder.indexOf(node.id);
+        int total = Math.max(1, cachedOrder.size());
+        if (idx < 0) {
+            // Not in the tree (the terminal's grid probe / drag ghost): place it where it would sort, as an extra slot.
+            idx = rankOf(node.x, node.y, ctx);
+            total = cachedOrder.size() + 1;
+        }
+        float[] pos = slotPos(idx, total);
+        float[] glitch = nodeGlitch.get(node.id);
+        if (glitch != null) {
+            pos[0] += glitch[0];
+            pos[1] += glitch[1];
+        }
+        return pos;
+    }
+
+    /** Nodes sit on the ring in (x, y) sort order, so the order is rebuilt whenever the tree object changes. */
+    private void ensureOrder(RenderContext ctx) {
+        if (cachedOrder.isEmpty() || cachedFor != ctx.tree()) {
+            cachedOrder.clear();
+            cachedFor = ctx.tree();
             ctx.tree().getNodes().stream()
-                    .sorted(Comparator.comparing(n -> n.id.toString()))
+                    .sorted(Comparator.<ResearchNode>comparingDouble(n -> n.x).thenComparingDouble(n -> n.y)
+                            .thenComparing(n -> n.id.toString()))
                     .forEach(n -> cachedOrder.add(n.id));
         }
-        int idx = cachedOrder.indexOf(node.id);
-        if (idx < 0) idx = 0;
-        int total = Math.max(1, cachedOrder.size());
+    }
 
+    /** How many existing nodes sort before a node at (x, y). */
+    private static int rankOf(float x, float y, RenderContext ctx) {
+        int rank = 0;
+        for (ResearchNode n : ctx.tree().getNodes()) {
+            if (n.x < x || (n.x == x && n.y < y)) rank++;
+        }
+        return rank;
+    }
+
+    private float[] slotPos(int idx, int total) {
         float angle = (float) idx / total * 6.28318f + ringAngle * 0.12f;
-        float[] glitch = nodeGlitch.get(node.id);
-        float gx = glitch != null ? glitch[0] : 0f;
-        float gy = glitch != null ? glitch[1] : 0f;
-
         return new float[] {
-                ORBIT_R * (float) Math.cos(angle) + gx,
-                ORBIT_R * (float) Math.sin(angle) * (DISK_SQSH + 0.28f) + gy
+                ORBIT_R * (float) Math.cos(angle),
+                ORBIT_R * (float) Math.sin(angle) * (DISK_SQSH + 0.28f)
         };
+    }
+
+    /**
+     * The ring has no grid: a node's slot comes from where (x, y) sorts among the other nodes. Without this the
+     * terminal falls back to measuring a plain grid from probe nodes, gets a zero spacing and refuses to drag a node or
+     * open the "new node here" menu. Here we try the cells around the tree and pick the one whose slot is nearest the
+     * pointer.
+     */
+    @Override
+    public @Nullable float[] nearestGrid(float cx, float cy, RenderContext ctx, float step) {
+        ensureOrder(ctx);
+        float minX = 0, maxX = 0, minY = 0, maxY = 0;
+        boolean first = true;
+        for (ResearchNode n : ctx.tree().getNodes()) {
+            if (first) {
+                minX = maxX = n.x;
+                minY = maxY = n.y;
+                first = false;
+            } else {
+                minX = Math.min(minX, n.x);
+                maxX = Math.max(maxX, n.x);
+                minY = Math.min(minY, n.y);
+                maxY = Math.max(maxY, n.y);
+            }
+        }
+        int total = cachedOrder.size() + 1;
+        float[] best = null;
+        float bestCost = Float.MAX_VALUE;
+        for (float gx = (float) Math.floor(minX) - 2; gx <= maxX + 2.001f; gx += step) {
+            for (float gy = (float) Math.floor(minY) - 2; gy <= maxY + 2.001f; gy += step) {
+                float[] p = slotPos(rankOf(gx, gy, ctx), total);
+                float dx = p[0] - cx, dy = p[1] - cy;
+                // Tiny pull towards the tree so equal slots resolve to a cell near the existing nodes.
+                float cost = dx * dx + dy * dy + 0.001f * ((gx - minX) * (gx - minX) + (gy - minY) * (gy - minY));
+                if (cost < bestCost) {
+                    bestCost = cost;
+                    best = new float[] { gx, gy };
+                }
+            }
+        }
+        return best;
     }
 
     @Override
     public boolean hitsNode(ResearchNode node, float mx, float my, RenderContext ctx) {
         float[] p = nodePos(node, ctx);
-        return Math.abs(mx - p[0]) <= 20 && Math.abs(my - p[1]) <= 20;
+        return Math.abs(mx - p[0]) <= 20 * node.size && Math.abs(my - p[1]) <= 20 * node.size;
     }
 
     @Override

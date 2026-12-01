@@ -29,13 +29,22 @@ public record C2SEditResearchTreePacket(ResourceLocation treeId, String json) im
 
     public static void handle(C2SEditResearchTreePacket pkt, IPayloadContext ctx) {
         ctx.enqueueWork(() -> {
-            if (!(ctx.player() instanceof ServerPlayer player) || !player.hasPermissions(2)) return;
+            if (!(ctx.player() instanceof ServerPlayer player)) return;
+            if (!player.hasPermissions(2)) {
+                player.sendSystemMessage(Component.literal(
+                        "§c[Conflux] NOT saved: editing research needs operator permission (level 2) on this server."));
+                return;
+            }
             boolean delete = pkt.json.isEmpty();
             String error = delete ? ResearchTreeEditStore.delete(player.server, pkt.treeId) :
                     ResearchTreeEditStore.apply(player.server, pkt.treeId, pkt.json);
-            player.displayClientMessage(error == null ?
-                    Component.literal((delete ? "Deleted research tree " : "Saved research tree ") + pkt.treeId) :
-                    Component.literal(error), true);
+            if (error == null) {
+                player.displayClientMessage(
+                        Component.literal((delete ? "Deleted research tree " : "Saved research tree ") + pkt.treeId),
+                        true);
+            } else {
+                player.sendSystemMessage(Component.literal("\u00a7c[Conflux] NOT saved (" + pkt.treeId + "): " + error));
+            }
         });
     }
 }

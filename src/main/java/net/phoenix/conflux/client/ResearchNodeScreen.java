@@ -107,7 +107,8 @@ public class ResearchNodeScreen extends Screen {
         lockedOut = ClientResearchCache.isLockedOut(node.id);
         mystery = node.hidden && !unlocked;
         available = !unlocked && !lockedOut &&
-                node.canUnlock(done, ClientResearchCache.lockedOut, ClientResearchCache::hasFlag);
+                node.canUnlock(done, ClientResearchCache.lockedOut, ClientResearchCache::hasFlag) &&
+                tree.isVisibleTo(ClientResearchCache.getDisciplineInfo().disciplineId());
         canResearch = available && affordable();
         if (cachedYield == null || yieldFor != unlocked) {
             yieldFor = unlocked;
@@ -223,8 +224,10 @@ public class ResearchNodeScreen extends Screen {
                 "Available") : "Locked";
     }
 
+    private static final int COMMIT_GOLD = 0xFFFFB030;
+
     private void renderHeader(GuiGraphics g, int x, int y, int w, int mx, int my) {
-        int acc = accent();
+        int acc = node.isCommitmentNode ? COMMIT_GOLD : accent();
         g.fillGradient(x, y, x + w, y + 36, withAlpha(acc, 0x40), withAlpha(acc, 0x00));
         g.fill(x, y + 35, x + w, y + 36, withAlpha(acc, 0x99));
 
@@ -246,11 +249,18 @@ public class ResearchNodeScreen extends Screen {
         int tx = x + 38;
         int right = x + w - 94;
         String title = mystery ? "???" : node.title;
-        g.drawString(font, font.plainSubstrByWidth(title, right - tx), tx, y + 8, TEXT, false);
-        g.drawString(font, font.plainSubstrByWidth("§8" + tree.title + "  ·  " + statusText(), right - tx), tx,
-                y + 21, statusColor(), false);
+        int titleRight = node.isCommitmentNode ? right - (font.width("COMMITMENT") + 18) : right;
+        g.drawString(font, font.plainSubstrByWidth(title, titleRight - tx), tx, y + 8, TEXT, false);
+        String sub = (node.isCommitmentNode ? "§6◆ Commitment node  §8·  " : "§8") + tree.title + "  ·  " +
+                statusText();
+        g.drawString(font, font.plainSubstrByWidth(sub, right - tx), tx, y + 21, statusColor(), false);
         if (node.isCommitmentNode) {
-            g.drawString(font, "§6◆", right - 8, y + 8, TEXT, false);
+            g.fill(x, y, x + 3, y + 36, COMMIT_GOLD);
+            int pw = font.width("COMMITMENT") + 12;
+            int px2 = right - pw + 4;
+            g.fill(px2, y + 5, px2 + pw, y + 17, withAlpha(COMMIT_GOLD, 0x40));
+            g.renderOutline(px2, y + 5, pw, 12, withAlpha(COMMIT_GOLD, 0xCC));
+            g.drawString(font, "§6COMMITMENT", px2 + 6, y + 7, TEXT, false);
         }
 
         int bx = x + w - 18;

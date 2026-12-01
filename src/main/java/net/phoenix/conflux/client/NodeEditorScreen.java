@@ -57,7 +57,7 @@ public final class NodeEditorScreen extends FitScreen {
     private final ResearchTree tree;
     private final ResearchNode node;
 
-    private final EditBox title, lore, hint, icon, exclusion, gridX, gridY, flagInput, milestoneBox;
+    private final EditBox title, lore, hint, icon, exclusion, gridX, gridY, flagInput, milestoneBox, sizeBox;
     private final Map<ConfluxDataType, EditBox> costs = new EnumMap<>(ConfluxDataType.class);
     private final List<ResearchUnlock> unlocks = new ArrayList<>();
     private final List<String> prerequisites = new ArrayList<>();
@@ -107,9 +107,11 @@ public final class NodeEditorScreen extends FitScreen {
         exclusion = box(font, node.exclusionGroup == null ? "" : node.exclusionGroup, "exclusion group");
         flagInput = box(font, "", "a flag, such as sig:ember:2");
         milestoneBox = box(font, node.milestone == null ? "" : node.milestone, "milestone id");
-        gridX = box(font, String.valueOf(node.posX), "x");
-        gridY = box(font, String.valueOf(node.posY), "y");
-        for (EditBox b : new EditBox[] { gridX, gridY }) b.setFilter(s -> s.matches("-?[0-9]*"));
+        gridX = box(font, fmt(node.x), "x");
+        gridY = box(font, fmt(node.y), "y");
+        for (EditBox b : new EditBox[] { gridX, gridY }) b.setFilter(s -> s.matches("-?[0-9]*\\.?[0-9]*"));
+        sizeBox = box(font, node.size == 1f ? "" : String.valueOf(node.size), "1");
+        sizeBox.setFilter(s -> s.matches("[0-9]*\\.?[0-9]*"));
         for (ConfluxDataType type : ConfluxDataType.values()) {
             if (!type.isAvailable()) continue;
             long v = node.cost.getOrDefault(type, 0L);
@@ -243,6 +245,8 @@ public final class NodeEditorScreen extends FitScreen {
             g.drawString(font, "§7Grid position", x + 4, y, 0xFFFFFF, false);
             place(gridX, x, y + 10, 70, top, bottom);
             place(gridY, x + 78, y + 10, 70, top, bottom);
+            g.drawString(font, "§7Size §8(1 is normal; 0.4 to 4)", x + 170, y, 0xFFFFFF, false);
+            place(sizeBox, x + 170, y + 10, 70, top, bottom);
             y += 10 + FIELD_H + 8;
             y = field(g, "Exclusion group (only one node of a group can be researched)", exclusion, x, y, w, top,
                     bottom);
@@ -335,8 +339,8 @@ public final class NodeEditorScreen extends FitScreen {
         Rect delete = deleteButton(), cancel = cancelButton(), save = saveButton();
         button(g, delete, confirmDelete ? "§cClick again to delete" : "§cDelete node", mx, my, 0xFF330A0A,
                 0xFF551111);
-        button(g, cancel, "§fCancel", mx, my, 0xFF14142A, 0xFF22223A);
-        button(g, save, "§aSave", mx, my, 0xFF112211, 0xFF224422);
+        button(g, cancel, "§7Discard changes", mx, my, 0xFF14142A, 0xFF22223A);
+        button(g, save, "§aSave & close", mx, my, 0xFF112211, 0xFF224422);
     }
 
     private int sectionHeader(GuiGraphics g, Section s, int x, int y, int w, int mx, int my, int accent) {
@@ -436,7 +440,7 @@ public final class NodeEditorScreen extends FitScreen {
     protected boolean click(double mx, double my, int btn) {
         if (btn == 0) {
             if (my < HEADER_H && mx >= vw - 26 && mx < vw - 10) {
-                onClose();
+                save();
                 return true;
             }
             if (saveButton().has(mx, my)) {
@@ -548,7 +552,7 @@ public final class NodeEditorScreen extends FitScreen {
     @Override
     public boolean keyPressed(int kc, int sc, int mod) {
         if (kc == GLFW.GLFW_KEY_ESCAPE) {
-            onClose();
+            save();
             return true;
         }
         if ((kc == GLFW.GLFW_KEY_ENTER || kc == GLFW.GLFW_KEY_KP_ENTER) && flagInput.isFocused()) {
@@ -587,7 +591,10 @@ public final class NodeEditorScreen extends FitScreen {
             Map<ConfluxDataType, Long> cost = new EnumMap<>(ConfluxDataType.class);
             costs.forEach((type, b) -> {
                 String v = b.getValue().trim();
-                if (!v.isEmpty()) cost.put(type, Long.parseLong(v));
+                if (v.isEmpty()) return;
+                try {
+                    cost.put(type, Math.max(0L, Long.parseLong(v)));
+                } catch (NumberFormatException ignored) {}
             });
             String t = title.getValue().trim();
             ResearchTreeEdits.setFields(target, t.isEmpty() ? node.id.getPath() : t, lore.getValue(),
@@ -596,29 +603,29 @@ public final class NodeEditorScreen extends FitScreen {
                     prerequisites, prerequisitesAny);
             commitFlagInput();
             ResearchTreeEdits.setRequirements(target, requiresFlags, milestoneBox.getValue());
-            int x = parseInt(gridX.getValue(), node.posX), y = parseInt(gridY.getValue(), node.posY);
-            if ((x != node.posX || y != node.posY) && !occupied(json, id, x, y)) {
+            try {
+                String sv = sizeBox.getValue().trim();
+                ResearchTreeEdits.setSize(target, sv.isEmpty() ? 1f : Float.parseFloat(sv));
+            } catch (NumberFormatException ignored) {}
+            float x = parseFloat(gridX.getValue(), node.x), y = parseFloat(gridY.getValue(), node.y);
+            if ((Math.abs(x - node.x) > 0.001f || Math.abs(y - node.y) > 0.001f) &&
+                    !ResearchTreeEdits.occupiedAt(json, id, x, y)) {
                 ResearchTreeEdits.setPosition(target, x, y);
             }
         });
         onClose();
     }
 
-    private static int parseInt(String s, int fallback) {
+    private static float parseFloat(String s, float fallback) {
         try {
-            return Integer.parseInt(s.trim());
+            return Float.parseFloat(s.trim());
         } catch (NumberFormatException e) {
             return fallback;
         }
     }
 
-    private static boolean occupied(JsonObject json, String exceptId, int x, int y) {
-        for (var e : ResearchTreeEdits.nodes(json)) {
-            JsonObject n = e.getAsJsonObject();
-            if (n.get("id").getAsString().equals(exceptId)) continue;
-            if (ResearchTreeEdits.posX(n) == x && ResearchTreeEdits.posY(n) == y) return true;
-        }
-        return false;
+    private static String fmt(float v) {
+        return v == Math.rint(v) ? String.valueOf((int) v) : String.format("%.2f", v);
     }
 
     private void delete() {

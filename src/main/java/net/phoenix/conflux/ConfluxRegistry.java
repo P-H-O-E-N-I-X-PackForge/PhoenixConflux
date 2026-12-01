@@ -56,8 +56,16 @@ public final class ConfluxRegistry {
             PIPES.put(dt, block);
             PIPE_BES.put(dt, be);
 
+            String fallbackName = dt.displayName + " Data Pipe";
             ITEMS.register(id, () -> new com.gregtechceu.gtceu.api.item.PipeBlockItem(block.get(),
-                    new Item.Properties()));
+                    new Item.Properties()) {
+
+                @Override
+                public net.minecraft.network.chat.Component getName(net.minecraft.world.item.ItemStack stack) {
+                    return net.minecraft.network.chat.Component.translatableWithFallback(getDescriptionId(),
+                            fallbackName);
+                }
+            });
         }
     }
 

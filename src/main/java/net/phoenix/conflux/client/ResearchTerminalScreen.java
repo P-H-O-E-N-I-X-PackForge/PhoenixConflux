@@ -57,12 +57,18 @@ public class ResearchTerminalScreen extends Screen {
     private int lastMx, lastMy;
     private ResearchNode dragNode = null;
     private int dragButton = 0;
-    private int dragGx, dragGy;
+    private float dragGx, dragGy;
+    private float dragStep = 1f;
     private boolean readyOnly = false;
     private boolean skipChar = false;
     private ResearchNode pendingFocus = null;
     private int sidebarScroll = 0;
     private int sidebarMax = 0;
+
+    /** Sidebar chapter drag-and-drop (editors only): the chapter being carried, where the press began, and whether it moved. */
+    private int sideDragTree = -1;
+    private double sideDragStartX, sideDragStartY;
+    private boolean sideDragActive = false;
 
     private long abandonArmedUntil = 0L;
     private static final long ABANDON_CONFIRM_MS = 5000L;
@@ -135,7 +141,7 @@ public class ResearchTerminalScreen extends Screen {
 
         List<ResearchTree> visible = new ArrayList<>();
         for (ResearchTree tree : ResearchTreeRegistry.INSTANCE.getAllTrees()) {
-            if (!tree.isVisibleTo(chosen)) continue;
+            if (!tree.isListedFor(chosen)) continue;
             visible.add(tree);
         }
         trees = visible;
@@ -341,7 +347,11 @@ public class ResearchTerminalScreen extends Screen {
             renderSidebar(g, mx, my);
             renderTopBar(g, mx, my);
             renderBottomBar(g);
+            g.pose().pushPose();
+            g.pose().translate(0, 0, 600);
+            editor.renderBackdrop(g, font, mx, my, accent());
             super.render(g, mx, my, pt);
+            g.pose().popPose();
             g.pose().popPose();
             return;
         }
@@ -576,6 +586,10 @@ public class ResearchTerminalScreen extends Screen {
         }
 
         int top = sideListTop(), bot = sideListBottom();
+        if (sideDragActive && !resultsMode()) {
+            if (my < top + 14) sidebarScroll = Math.max(0, sidebarScroll - 3);
+            else if (my > bot - 14) sidebarScroll = Math.min(sidebarMax, sidebarScroll + 3);
+        }
         GuiScissor.enable(g, 0, top, sideOpenW() - 1, bot);
         int y = top - sidebarScroll;
         int start = y;
@@ -617,7 +631,7 @@ public class ResearchTerminalScreen extends Screen {
                     int arrowW = font.width("\u25be ");
                     int room = sideOpenW() - 8 - ind - arrowW - 8 - font.width(count) - 4;
                     g.drawString(font, (row.collapsed() ? "\u00a77\u25b8 " : "\u00a77\u25be ") + "\u00a78" +
-                            font.plainSubstrByWidth(row.header().toUpperCase(), Math.max(20, room)), 8 + ind, y + 5,
+                                    font.plainSubstrByWidth(row.header().toUpperCase(), Math.max(20, room)), 8 + ind, y + 5,
                             ConfluxTheme.DIM, false);
                     g.drawString(font, "\u00a78" + count, sideOpenW() - 8 - font.width(count), y + 5, ConfluxTheme.DIM,
                             false);
@@ -671,7 +685,93 @@ public class ResearchTerminalScreen extends Screen {
         }
         sidebarMax = Math.max(0, (y - start) - (bot - top));
         sidebarScroll = Math.min(sidebarScroll, sidebarMax);
+        if (sideDragActive && sideDragTree >= 0) {
+            Drop d = dropAt(my);
+            if (d != null) {
+                if (d.headerY() >= 0) g.renderOutline(4, d.headerY(), sideOpenW() - 9, GROUP_H - 1, accent());
+                else g.fill(6, d.lineY() - 1, sideOpenW() - 6, d.lineY() + 1, accent());
+            }
+        }
         g.disableScissor();
+        if (sideDragActive && sideDragTree >= 0 && sideDragTree < trees.size()) {
+            String label = font.plainSubstrByWidth(trees.get(sideDragTree).title, sideOpenW() - 40);
+            int gw = font.width(label) + 10;
+            int gx = Math.max(2, Math.min(mx + 8, sideOpenW() - gw - 2)), gy = my - 6;
+            g.fill(gx, gy, gx + gw, gy + 14, 0xE0101028);
+            g.renderOutline(gx, gy, gw, 14, accent());
+            g.drawString(font, label, gx + 5, gy + 3, ConfluxTheme.TEXT, false);
+        }
+    }
+
+    /**
+     * Where a dragged chapter would land: a category header (appended to that category) or above/below a chapter row
+     * (same category as that chapter). {@code anchor} is the chapter's tree index, -1 for a header.
+     */
+    private record Drop(String group, int anchor, boolean after, int lineY, int headerY) {}
+
+    private static String groupKey(String group) {
+        return String.join(ResearchCategories.SEPARATOR, ResearchCategories.segments(group));
+    }
+
+    @Nullable
+    private Drop dropAt(double my) {
+        if (my < sideListTop() || my >= sideListBottom()) return null;
+        int y = sideListTop() - sidebarScroll;
+        for (SideRow row : sideRows()) {
+            if (row.header() != null) {
+                if (row.isCategory() && my >= y && my < y + GROUP_H) return new Drop(row.path(), -1, false, -1, y);
+                y += GROUP_H;
+                continue;
+            }
+            if (row.pinNode() != null) {
+                y += ROW_H;
+                continue;
+            }
+            if (my >= y && my < y + ROW_H) {
+                boolean after = my >= y + ROW_H / 2.0;
+                return new Drop(groupKey(trees.get(row.treeIdx()).group), row.treeIdx(), after,
+                        after ? y + ROW_H - 2 : y, -1);
+            }
+            y += ROW_H;
+        }
+        return null;
+    }
+
+    /**
+     * Moves a chapter: sets its category if it changed and renumbers "order" across the chapters of the target category
+     * so the new sequence sticks. One edit, so one Ctrl+Z undoes all of it.
+     */
+    private void dropChapter(ResearchTree dragged, Drop drop) {
+        String targetKey = drop.group();
+        List<ResearchTree> siblings = new ArrayList<>();
+        for (ResearchTree t : trees) {
+            if (t != dragged && groupKey(t.group).equals(targetKey)) siblings.add(t);
+        }
+        siblings.sort(java.util.Comparator.comparingInt((ResearchTree t) -> t.order).thenComparing(t -> t.title)
+                .thenComparingInt(trees::indexOf));
+        int at = siblings.size();
+        if (drop.anchor() >= 0) {
+            ResearchTree anchor = trees.get(drop.anchor());
+            if (anchor == dragged) return;
+            at = siblings.indexOf(anchor) + (drop.after() ? 1 : 0);
+        }
+        int base = siblings.isEmpty() ? 0 : siblings.stream().mapToInt(t -> t.order).min().getAsInt();
+        List<ResearchTree> seq = new ArrayList<>(siblings);
+        seq.add(Math.max(0, Math.min(at, seq.size())), dragged);
+        java.util.Map<ResourceLocation, Integer> orders = new java.util.HashMap<>();
+        for (int i = 0; i < seq.size(); i++) orders.put(seq.get(i).id, base + i);
+        boolean regroup = !groupKey(dragged.group).equals(targetKey);
+        List<ResearchTree> changed = new ArrayList<>();
+        for (ResearchTree t : seq) {
+            if (t.order != orders.get(t.id) || (t == dragged && regroup)) changed.add(t);
+        }
+        if (changed.isEmpty()) return;
+        editor.editTrees(changed, (t, json) -> {
+            int o = orders.get(t.id);
+            if (o == 0) json.remove("order");
+            else json.addProperty("order", o);
+            if (t == dragged && regroup) json.addProperty("group", targetKey);
+        });
     }
 
     private Hit hitRowAt(double mx, double my) {
@@ -778,7 +878,8 @@ public class ResearchTerminalScreen extends Screen {
         g.fill(cw - 1, ct, cw, ct + ch, ConfluxTheme.BORDER);
 
         if (trees.isEmpty()) {
-            g.drawCenteredString(font, "\u00a77No research trees loaded.", cw / 2, ct + ch / 2 - 4, ConfluxTheme.TEXT);
+            g.drawCenteredString(font, TerminalEditor.allowed() ? "\u00a77No research trees loaded. Right-click here to create one." :
+                    "\u00a77No research trees loaded.", cw / 2, ct + ch / 2 - 4, ConfluxTheme.TEXT);
             g.pose().popPose();
             return;
         }
@@ -1089,6 +1190,13 @@ public class ResearchTerminalScreen extends Screen {
                 if (!COLLAPSED.remove(row.path())) COLLAPSED.add(row.path());
                 return true;
             }
+            if (btn == 0 && row.header() == null && row.pinNode() == null && row.treeIdx() >= 0 &&
+                    TerminalEditor.allowed()) {
+                sideDragTree = row.treeIdx();
+                sideDragStartX = mx;
+                sideDragStartY = my;
+                sideDragActive = false;
+            }
             if (row.pinNode() != null) {
                 focusHit(new Hit(row.treeIdx(), row.pinNode(), false, false));
             } else if (row.treeIdx() != activeTreeIdx) {
@@ -1102,6 +1210,14 @@ public class ResearchTerminalScreen extends Screen {
 
         if (cardRect[2] > 0 && rmx >= cardRect[0] && rmx < cardRect[2] && rmy >= cardRect[1] && rmy < cardRect[3]) {
             if (rmy < cardRect[1] + 18) cardOpen = !cardOpen;
+            return true;
+        }
+        if (trees.isEmpty() && btn == 1 && TerminalEditor.allowed() && mx >= cl && mx < cl + cw && my >= ct &&
+                my < ct + ch) {
+            java.util.List<TerminalEditor.Item> items = new java.util.ArrayList<>();
+            items.add(new TerminalEditor.Item("§a+ New chapter…", true, () -> openNewChapter(-1, -1)));
+            items.add(new TerminalEditor.Item("§a+ New category…", true, () -> newCategory("")));
+            editor.openCustomMenu(items, (int) mx, (int) my, cl + cw, ct + ch);
             return true;
         }
         if (mx >= cl && mx < cl + cw && my >= ct && my < ct + ch && !trees.isEmpty()) {
@@ -1132,7 +1248,15 @@ public class ResearchTerminalScreen extends Screen {
                     } else if (ctx != null) {
                         int[] grid = gridAt(cx, cy, ctx);
                         if (grid != null) {
-                            editor.openCanvasMenu(tree, (int) mx, (int) my, grid[0], grid[1], cl + cw, ct + ch);
+                            java.util.List<TerminalEditor.Item> extra = new java.util.ArrayList<>();
+                            extra.add(new TerminalEditor.Item("§a+ New chapter…", true,
+                                    () -> openNewChapter(-1, -1)));
+                            extra.add(new TerminalEditor.Item("Edit chapter…", true, () -> editChapter(tree)));
+                            extra.add(new TerminalEditor.Item("Check chapter…", true, () -> checkChapter(tree)));
+                            extra.add(new TerminalEditor.Item("Copy chapter JSON", true,
+                                    () -> copyChapterJson(tree)));
+                            editor.openCanvasMenu(tree, (int) mx, (int) my, grid[0], grid[1], cl + cw, ct + ch,
+                                    extra);
                         }
                     }
                     return true;
@@ -1140,8 +1264,8 @@ public class ResearchTerminalScreen extends Screen {
                 if (hit != null && (btn == 2 || (btn == 0 && hasShiftDown()))) {
                     dragNode = hit;
                     dragButton = btn;
-                    dragGx = hit.posX;
-                    dragGy = hit.posY;
+                    dragGx = hit.x;
+                    dragGy = hit.y;
                     return true;
                 }
             }
@@ -1174,7 +1298,7 @@ public class ResearchTerminalScreen extends Screen {
             group = trees.get(Math.min(activeTreeIdx, trees.size() - 1)).group;
         }
         Minecraft.getInstance().setScreen(new NewChapterScreen(this, false,
-                new NewChapterScreen.Result("", group, "", "", 0), this::createChapter));
+                NewChapterScreen.Result.blank(group, defaultNamespace()), this::createChapter));
     }
 
     private void openSidebarMenu(double mx, double my) {
@@ -1186,6 +1310,8 @@ public class ResearchTerminalScreen extends Screen {
         if (row != null && row.header() == null && row.treeIdx() >= 0 && row.treeIdx() < trees.size()) {
             ResearchTree tree = trees.get(row.treeIdx());
             items.add(new TerminalEditor.Item("Edit chapter…", true, () -> editChapter(tree)));
+            items.add(new TerminalEditor.Item("Check chapter…", true, () -> checkChapter(tree)));
+            items.add(new TerminalEditor.Item("Copy chapter JSON", true, () -> copyChapterJson(tree)));
             items.add(new TerminalEditor.Item("§cDelete chapter…", true, () -> deleteChapter(tree)));
         } else if (row != null && row.isCategory() && row.path() != null) {
             String path = row.path();
@@ -1197,16 +1323,55 @@ public class ResearchTerminalScreen extends Screen {
 
     private void editChapter(ResearchTree tree) {
         var initial = new NewChapterScreen.Result(tree.title, tree.group,
-                tree.discipline == null ? "" : tree.discipline, tree.description, tree.order);
-        Minecraft.getInstance().setScreen(new NewChapterScreen(this, true, initial, result -> sendTree(tree, json -> {
-            json.addProperty("title", result.title());
-            json.addProperty("group", result.group());
-            if (result.discipline().isEmpty()) json.remove("discipline");
-            else json.addProperty("discipline", result.discipline());
-            json.addProperty("description", result.description());
-            if (result.order() == 0) json.remove("order");
-            else json.addProperty("order", result.order());
-        })));
+                tree.discipline == null ? "" : tree.discipline,
+                tree.requiresDiscipline == null ? "" : tree.requiresDiscipline, tree.description, tree.order,
+                tree.id.getNamespace(), String.join(", ", tree.requiresMilestones), tree.milestoneHint,
+                NewChapterScreen.Result.formatSwitchCost(tree.switchCost));
+        Minecraft.getInstance().setScreen(new NewChapterScreen(this, true, initial,
+                result -> sendTree(tree, json -> result.applyTo(json, true))));
+    }
+
+    /** The namespace a new chapter starts with: the one the last chapter used, or Conflux's own. */
+    private String defaultNamespace() {
+        return trees.isEmpty() ? "phoenixconflux" : trees.get(trees.size() - 1).id.getNamespace();
+    }
+
+    private void checkChapter(ResearchTree tree) {
+        java.util.List<net.phoenix.conflux.common.research.ResearchTreeValidator.Node> in = new java.util.ArrayList<>();
+        for (ResearchNode n : tree.getNodes()) {
+            java.util.List<String> pre = new java.util.ArrayList<>();
+            n.prerequisites.forEach(p -> pre.add(p.toString()));
+            java.util.List<String> types = new java.util.ArrayList<>();
+            n.unlocks.forEach(u -> types.add(u.type()));
+            in.add(new net.phoenix.conflux.common.research.ResearchTreeValidator.Node(n.id.toString(), n.title,
+                    n.posX, n.posY, pre, n.exclusionGroup == null ? "" : n.exclusionGroup,
+                    n.cost.values().stream().anyMatch(v -> v > 0), types));
+        }
+        var issues = net.phoenix.conflux.common.research.ResearchTreeValidator.check(in);
+        StringBuilder sb = new StringBuilder();
+        int shown = 0;
+        for (var issue : issues) {
+            if (shown++ >= 14) {
+                sb.append("... and ").append(issues.size() - 14).append(" more");
+                break;
+            }
+            sb.append(issue.severity() == net.phoenix.conflux.common.research.ResearchTreeValidator.Severity.ERROR ?
+                            "\u00a7c[error] " : "\u00a7e[warning] ").append(issue.nodeId() == null ? "" : issue.nodeId() + ": ")
+                    .append(issue.message()).append('\n');
+        }
+        if (issues.isEmpty()) sb.append("\u00a7aNo problems found.");
+        var mc = Minecraft.getInstance();
+        mc.setScreen(new net.minecraft.client.gui.screens.ConfirmScreen(yes -> mc.setScreen(this),
+                Component.literal("Check: " + tree.title), Component.literal(sb.toString()),
+                Component.literal("Close"), Component.literal("Close")));
+    }
+
+    private void copyChapterJson(ResearchTree tree) {
+        String raw = ResearchTreeRegistry.INSTANCE.rawJson().get(tree.id);
+        if (raw == null) return;
+        String pretty = new com.google.gson.GsonBuilder().setPrettyPrinting().create()
+                .toJson(com.google.gson.JsonParser.parseString(raw));
+        Minecraft.getInstance().keyboardHandler.setClipboard(pretty);
     }
 
     private void deleteChapter(ResearchTree tree) {
@@ -1221,7 +1386,8 @@ public class ResearchTerminalScreen extends Screen {
     private void newCategory(String prefix) {
         Minecraft.getInstance().setScreen(new PromptScreen(this, "New category",
                 "Name (use / for nested categories, such as Discipline/Tier 1)", prefix,
-                path -> createChapter(new NewChapterScreen.Result("Overview", path, "", "", 0))));
+                path -> createChapter(new NewChapterScreen.Result("Overview", path, "", "", "", 0, defaultNamespace(), "",
+                        "", ""))));
     }
 
     private void deleteCategory(String path) {
@@ -1242,13 +1408,13 @@ public class ResearchTerminalScreen extends Screen {
         Minecraft.getInstance()
                 .setScreen(new PromptScreen(this, "Rename category", "New name (use / for nested categories)",
                         path, newPath -> {
-                            java.util.List<ResearchTree> inside = new java.util.ArrayList<>();
-                            for (ResearchTree tree : trees) {
-                                if (tree.group.equals(path) || tree.group.startsWith(path + "/")) inside.add(tree);
-                            }
-                            editor.editTrees(inside, (tree, json) -> json.addProperty("group",
-                                    newPath + tree.group.substring(path.length())));
-                        }));
+                    java.util.List<ResearchTree> inside = new java.util.ArrayList<>();
+                    for (ResearchTree tree : trees) {
+                        if (tree.group.equals(path) || tree.group.startsWith(path + "/")) inside.add(tree);
+                    }
+                    editor.editTrees(inside, (tree, json) -> json.addProperty("group",
+                            newPath + tree.group.substring(path.length())));
+                }));
     }
 
     private void sendTree(ResearchTree tree, java.util.function.Consumer<com.google.gson.JsonObject> change) {
@@ -1258,18 +1424,15 @@ public class ResearchTerminalScreen extends Screen {
     private void createChapter(NewChapterScreen.Result result) {
         String slug = result.title().toLowerCase().replaceAll("[^a-z0-9]+", "_").replaceAll("^_+|_+$", "");
         if (slug.isEmpty()) slug = "chapter";
-        String ns = trees.isEmpty() ? "phoenixconflux" : trees.get(0).id.getNamespace();
+        String ns = result.namespace().isBlank() ? defaultNamespace() :
+                result.namespace().replaceAll("[^a-z0-9_.-]", "");
         ResourceLocation id = ResourceLocation.fromNamespaceAndPath(ns, slug);
         int n = 2;
         while (ResearchTreeRegistry.INSTANCE.getTree(id).isPresent()) {
             id = ResourceLocation.fromNamespaceAndPath(ns, slug + "_" + n++);
         }
         com.google.gson.JsonObject json = new com.google.gson.JsonObject();
-        json.addProperty("title", result.title());
-        json.addProperty("description", result.description());
-        json.addProperty("group", result.group());
-        if (result.order() != 0) json.addProperty("order", result.order());
-        if (!result.discipline().isEmpty()) json.addProperty("discipline", result.discipline());
+        result.applyTo(json, true);
         com.google.gson.JsonArray nodes = new com.google.gson.JsonArray();
         com.google.gson.JsonObject start = new com.google.gson.JsonObject();
         start.addProperty("id", id.getNamespace() + ":" + id.getPath() + "_start");
@@ -1287,19 +1450,36 @@ public class ResearchTerminalScreen extends Screen {
 
     @Nullable
     private int[] gridAt(float cx, float cy, RenderContext ctx) {
+        float[] g = gridAtF(cx, cy, ctx, 1f);
+        return g == null ? null : new int[] { Math.round(g[0]), Math.round(g[1]) };
+    }
+
+    /** The grid point under a canvas point, snapped to {@code step} cells (1 is whole cells, 0.25 is fine). */
+    @Nullable
+    private float[] gridAtF(float cx, float cy, RenderContext ctx, float step) {
+        float[] custom = activeRenderer.nearestGrid(cx, cy, ctx, step);
+        if (custom != null) return custom;
         float[] origin = activeRenderer.nodePos(probe(0, 0), ctx);
         float[] right = activeRenderer.nodePos(probe(1, 0), ctx);
         float[] down = activeRenderer.nodePos(probe(0, 1), ctx);
         float stepX = right[0] - origin[0];
         float stepY = down[1] - origin[1];
         if (Math.abs(stepX) < 0.01f || Math.abs(stepY) < 0.01f) return null;
-        return new int[] { Math.round((cx - origin[0]) / stepX), Math.round((cy - origin[1]) / stepY) };
+        float gx = (cx - origin[0]) / stepX, gy = (cy - origin[1]) / stepY;
+        return new float[] { Math.round(gx / step) * step, Math.round(gy / step) * step };
     }
 
-    private static ResearchNode probe(int x, int y) {
-        return new ResearchNode(ResourceLocation.fromNamespaceAndPath("phoenixconflux", "probe"), "", "", "",
-                "minecraft:book", x, y, java.util.List.of(), java.util.List.of(), null, java.util.Map.of(),
-                java.util.List.of(), false, false);
+    private static String fmt(float v) {
+        return v == Math.rint(v) ? String.valueOf((int) v) : String.format("%.2f", v);
+    }
+
+    private static ResearchNode probe(float x, float y) {
+        ResearchNode n = new ResearchNode(ResourceLocation.fromNamespaceAndPath("phoenixconflux", "probe"), "", "", "",
+                "minecraft:book", Math.round(x), Math.round(y), java.util.List.of(), java.util.List.of(), null,
+                java.util.Map.of(), java.util.List.of(), false, false);
+        n.x = x;
+        n.y = y;
+        return n;
     }
 
     private void renderDragGhost(GuiGraphics g, RenderContext ctx) {
@@ -1311,10 +1491,23 @@ public class ResearchTerminalScreen extends Screen {
         int r = Math.max(6, (int) (NODE_R * zoom));
         g.renderOutline(x - r, y - r, r * 2, r * 2, 0xFFFFDD55);
         g.renderOutline(ox - r, oy - r, r * 2, r * 2, 0x66FFFFFF);
+        String where = fmt(dragGx) + ", " + fmt(dragGy) + (dragStep < 1f ? "  step " + fmt(dragStep) : "");
+        g.drawString(font, "§e" + where, x + r + 4, y - 4, 0xFFFFFF, false);
     }
 
     @Override
     public boolean mouseReleased(double rmx, double rmy, int btn) {
+        if (sideDragTree >= 0 && btn == 0) {
+            int from = sideDragTree;
+            boolean moved = sideDragActive;
+            sideDragTree = -1;
+            sideDragActive = false;
+            if (moved && from < trees.size()) {
+                Drop drop = dropAt(rmy / uiScale);
+                if (drop != null) dropChapter(trees.get(from), drop);
+            }
+            return true;
+        }
         if (dragNode != null && btn == dragButton) {
             ResearchNode moved = dragNode;
             dragNode = null;
@@ -1329,11 +1522,16 @@ public class ResearchTerminalScreen extends Screen {
     public boolean mouseDragged(double rmx, double rmy, int btn, double dragX, double dragY) {
         double mx = rmx / uiScale;
         double my = rmy / uiScale;
+        if (sideDragTree >= 0 && btn == 0) {
+            if (!sideDragActive && Math.hypot(mx - sideDragStartX, my - sideDragStartY) > 4) sideDragActive = true;
+            return true;
+        }
         if (dragNode != null && btn == dragButton) {
             RenderContext ctx = buildContext((int) mx, (int) my);
             if (ctx != null) {
-                int[] grid = gridAt((float) ((mx - canvasLeft() - panX) / zoom),
-                        (float) ((my - canvasTop() - panY) / zoom), ctx);
+                dragStep = dragButton == 2 ? (hasControlDown() ? 0.25f : hasShiftDown() ? 0.5f : 1f) : 1f;
+                float[] grid = gridAtF((float) ((mx - canvasLeft() - panX) / zoom),
+                        (float) ((my - canvasTop() - panY) / zoom), ctx, dragStep);
                 if (grid != null) {
                     dragGx = grid[0];
                     dragGy = grid[1];
@@ -1366,6 +1564,21 @@ public class ResearchTerminalScreen extends Screen {
             return true;
         }
         if (mx >= canvasLeft() && mx < canvasLeft() + canvasW() && my >= canvasTop()) {
+            if (hasControlDown() && TerminalEditor.allowed() && !trees.isEmpty()) {
+                RenderContext rctx = buildContext((int) mx, (int) my);
+                if (rctx != null) {
+                    float cxs = (float) ((mx - canvasLeft() - panX) / zoom);
+                    float cys = (float) ((my - canvasTop() - panY) / zoom);
+                    ResearchTree rtree = trees.get(activeTreeIdx);
+                    for (ResearchNode n : rtree.getNodes()) {
+                        if (!n.isVisible(ClientResearchCache.unlocked)) continue;
+                        if (activeRenderer.hitsNode(n, cxs, cys, rctx)) {
+                            editor.resizeNode(rtree, n, delta > 0 ? 0.1f : -0.1f);
+                            return true;
+                        }
+                    }
+                }
+            }
             float oldZoom = zoom;
             zoom = Math.max(MIN_ZOOM, Math.min(2.5f, zoom * (float) Math.pow(1.15, delta)));
             float factor = zoom / oldZoom;
@@ -1379,6 +1592,11 @@ public class ResearchTerminalScreen extends Screen {
 
     @Override
     public boolean keyPressed(int kc, int sc, int mod) {
+        if (kc == GLFW.GLFW_KEY_ESCAPE && sideDragTree >= 0) {
+            sideDragTree = -1;
+            sideDragActive = false;
+            return true;
+        }
         if (kc == GLFW.GLFW_KEY_ESCAPE && (editor.menuOpen() || editor.linking())) {
             editor.close();
             return true;

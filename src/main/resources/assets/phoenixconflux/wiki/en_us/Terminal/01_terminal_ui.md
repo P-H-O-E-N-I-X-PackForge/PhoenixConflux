@@ -25,10 +25,13 @@ Click a node to open it. It starts as a card over the canvas; the square button 
 ## Commands
 
 - `/conflux view` - open a detached terminal view
-- `/conflux editor` - open the tree editor
 - `/conflux discipline` - open the discipline picker
 - `/conflux wiki` - open this wiki
 
 ## Themes
 
 The terminal follows the shared Phoenix theme. Use the **Theme** button in the top bar to change it.
+
+## Editing (ops)
+
+With permission level 2 you can edit trees right here. Right-click the sidebar for **+ New chapter**, **+ New category**, **Edit chapter…**, **Check chapter…** and **Copy chapter JSON**. Right-click the canvas for **+ New node here**, paste, auto-arrange, undo and redo; right-click a node for **Edit…**, duplicate, copy, link and delete. Hold Shift and drag a node to move it. Every change is saved at once.

@@ -88,7 +88,7 @@ public class SealedDisciplineRenderer implements DisciplineRenderer {
     @Override
     public void onUnlock(ResearchNode node, MotionClock clock, IntensityController intensity) {
         DisciplineRenderer.super.onUnlock(node, clock, intensity);
-        float ox = node.posX * 110f, oy = node.posY * 110f;
+        float ox = node.x * 110f, oy = node.y * 110f;
         crackAge.put(node.id, 0f);
         buildCrackLines(node);
 
@@ -281,7 +281,7 @@ public class SealedDisciplineRenderer implements DisciplineRenderer {
         for (ResearchNode node : ctx.tree().getNodes()) {
             if (!node.isVisible(ctx.unlocked())) continue;
             float[] p = nodePos(node, ctx);
-            drawSealNode(g, node, p[0], p[1], ctx);
+            DisciplineRenderer.scaled(g, p[0], p[1], node.size, () -> drawSealNode(g, node, p[0], p[1], ctx));
         }
     }
 
@@ -365,8 +365,8 @@ public class SealedDisciplineRenderer implements DisciplineRenderer {
             }
 
             if (node.isCommitmentNode) {
-                g.fill(cx - 2, cy - r - 6, cx + 3, cy - r - 1, waxCol);
-                g.fill(cx - 1, cy - r - 10, cx + 2, cy - r - 6, waxCol);
+                float beat = 0.5f + 0.5f * (float) Math.sin(time * 3f);
+                net.phoenix.conflux.client.render.CommitmentMark.draw(g, cx, cy, r, waxCol, beat);
             }
 
             if (sel) {
@@ -403,14 +403,15 @@ public class SealedDisciplineRenderer implements DisciplineRenderer {
 
     @Override
     public float[] nodePos(ResearchNode node, RenderContext ctx) {
-        return new float[] { node.posX * 110f, node.posY * 110f };
+        return new float[] { node.x * 110f, node.y * 110f };
     }
 
     @Override
     public boolean hitsNode(ResearchNode node, float mx, float my, RenderContext ctx) {
         float[] p = nodePos(node, ctx);
         float dx = mx - p[0], dy = my - p[1];
-        return dx * dx + dy * dy <= (NODE_SEAL_R + 4f) * (NODE_SEAL_R + 4f);
+        float reach = (NODE_SEAL_R + 4f) * node.size;
+        return dx * dx + dy * dy <= reach * reach;
     }
 
     @Override

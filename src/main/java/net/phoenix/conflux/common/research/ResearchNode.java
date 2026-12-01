@@ -38,6 +38,15 @@ public class ResearchNode {
     @Nullable
     public String milestone;
 
+    /** Where the node sits, in grid cells. Whole numbers for a normal grid; fine placement gives fractions. */
+    public float x, y;
+
+    /** How big the node is drawn and hit, as a multiple of the normal size. 1 is normal. */
+    public float size = 1f;
+
+    public static final float MIN_SIZE = 0.4f;
+    public static final float MAX_SIZE = 4f;
+
     public List<String> requiresFlags = List.of();
 
     public ResearchNode(ResourceLocation id, String title, String lore, String hint, String icon,
@@ -52,6 +61,8 @@ public class ResearchNode {
         this.icon = icon;
         this.posX = posX;
         this.posY = posY;
+        this.x = posX;
+        this.y = posY;
         this.prerequisites = List.copyOf(prerequisites);
         this.prerequisitesAny = List.copyOf(prerequisitesAny);
         this.exclusionGroup = exclusionGroup;
@@ -71,10 +82,13 @@ public class ResearchNode {
         boolean commitmentNode = obj.has("commitment") && obj.get("commitment").getAsBoolean();
 
         int posX = 0, posY = 0;
+        float fx = 0f, fy = 0f;
         if (obj.has("position")) {
             JsonArray pos = obj.getAsJsonArray("position");
-            posX = pos.get(0).getAsInt();
-            posY = pos.get(1).getAsInt();
+            fx = pos.get(0).getAsFloat();
+            fy = pos.get(1).getAsFloat();
+            posX = Math.round(fx);
+            posY = Math.round(fy);
         }
 
         String exclusionGroup = obj.has("exclusion_group") ? obj.get("exclusion_group").getAsString() : null;
@@ -101,7 +115,12 @@ public class ResearchNode {
 
         ResearchNode node = new ResearchNode(id, title, lore, hint, icon, posX, posY,
                 prereqs, prereqsAny, exclusionGroup, cost, unlocks, commitmentNode, hidden);
+        node.x = fx;
+        node.y = fy;
         if (obj.has("milestone")) node.milestone = obj.get("milestone").getAsString();
+        if (obj.has("size")) {
+            node.size = Math.max(MIN_SIZE, Math.min(MAX_SIZE, obj.get("size").getAsFloat()));
+        }
         if (obj.has("requires_flags")) {
             List<String> needed = new ArrayList<>();
             obj.getAsJsonArray("requires_flags").forEach(e -> needed.add(e.getAsString()));

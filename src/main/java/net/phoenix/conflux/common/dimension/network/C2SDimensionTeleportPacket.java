@@ -40,7 +40,14 @@ public record C2SDimensionTeleportPacket(String action) implements CustomPacketP
             if (teamId == null) return;
 
             String discipline = researchData.getDiscipline(teamId);
-            if (discipline == null) return;
+            if (discipline == null) {
+                if ("enter".equals(action)) {
+                    player.displayClientMessage(net.minecraft.network.chat.Component.literal(
+                            "\u00a76[Conflux] \u00a77You have not chosen a path, so there is no realm to enter."),
+                            false);
+                }
+                return;
+            }
 
             if ("enter".equals(action)) {
                 ConfluxDimensionFactory.enterDisciplineDimension(player, teamId, discipline);

@@ -101,6 +101,14 @@ public class ResearchTree {
         return chosenDiscipline == null || discipline == null || chosenDiscipline.equals(discipline);
     }
 
+    /**
+     * Whether the terminal lists this tree. Until a discipline is chosen every tree of every discipline is listed, so a
+     * player can read what each path holds; {@link #isVisibleTo} still decides what can be researched.
+     */
+    public boolean isListedFor(@Nullable String chosenDiscipline) {
+        return chosenDiscipline == null || isVisibleTo(chosenDiscipline);
+    }
+
     public boolean isOpenTo(java.util.function.Predicate<String> hasMilestone) {
         return requiresMilestones.isEmpty() || requiresMilestones.stream().anyMatch(hasMilestone);
     }

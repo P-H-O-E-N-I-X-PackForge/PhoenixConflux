@@ -95,7 +95,8 @@ public class DefaultDisciplineRenderer implements DisciplineRenderer {
         for (ResearchNode node : ctx.tree().getNodes()) {
             if (!node.isVisible(ctx.unlocked())) continue;
             float[] pos = nodePos(node, ctx);
-            drawNode(g, node, (int) pos[0], (int) pos[1], ctx);
+            DisciplineRenderer.scaled(g, pos[0], pos[1], node.size,
+                    () -> drawNode(g, node, (int) pos[0], (int) pos[1], ctx));
         }
     }
 
@@ -128,13 +129,14 @@ public class DefaultDisciplineRenderer implements DisciplineRenderer {
         }
 
         if (node.isCommitmentNode) {
-            g.fill(cx - 2, cy - r - 5, cx + 2, cy - r - 1, C_BORD_DONE);
+            float beat = 0.5f + 0.5f * (float) Math.sin(net.minecraft.Util.getMillis() / 420.0);
+            net.phoenix.conflux.client.render.CommitmentMark.draw(g, cx, cy, r, 0xFFD060, beat);
         }
     }
 
     @Override
     public float[] nodePos(ResearchNode node, RenderContext ctx) {
-        return new float[] { node.posX * 110f, node.posY * 110f };
+        return new float[] { node.x * 110f, node.y * 110f };
     }
 
     private static void renderIcon(GuiGraphics g, String iconId, int x, int y) {

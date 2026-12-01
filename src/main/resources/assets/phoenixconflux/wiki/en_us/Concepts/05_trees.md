@@ -7,17 +7,13 @@ A tree is one JSON file in `data/<ns>/conflux/research/`. Besides `title`, `desc
 - **group** - the heading the terminal's sidebar files it under.
 - **switch_cost** - what leaving the discipline costs once committed.
 
+## No trees ship by default
+
+Conflux no longer includes any research tree. Packs write their own, as datapack files or in `config/phoenix_conflux/research/`. Until a player has chosen a discipline, the terminal lists every tree of every discipline so they can read what each path holds; a node can only be researched in a tree the team is allowed into.
+
 ## How the sidebar is laid out
 
-Trees are filed under a `group`, in this order:
-
-- **Basics** - one small starter tree per discipline (*Kindling*, *First Growth*, *First Light*). It is the first thing a player sees after choosing, and only differs a little between disciplines: a starter kit and a few flags.
-- **Foundations** - Material Science, shared by everyone.
-- **Discipline** - the discipline's main tree: about ten large nodes, the discipline's own identity rather than general gating. Researching here commits the team.
-- **Tiers** - the voltage ladder, shared by everyone: *Dawn of Current* (LV-HV), *Age of Circuitry* (EV-LuV) and *Beyond the Sun* (ZPM-UHV), one node per tier, each setting a `tier_<name>` flag (`tier_lv`, `tier_mv`, ... `tier_uhv`).
-- **Dispensations** - the concessions that lift a discipline's recipe restrictions, for a price.
-- **Chronicle** - the deep named tree of each discipline: *The Ashen Codex* (Phoenix), *The Listening Library* (Sculk), *The Unlit Atlas* (Void), *The First Lock* and *The Second Seal* (the sealed disciplines).
-- **Space** - Deep Space: rocketry, survey signals, and one node for each kind of mission (`space_extraction`, `space_outposts`, `space_stations`, `space_rescue`, `space_shells`). Continuum asks these through gate bindings, per kind and per body or system; see the progression cookbook.
+Trees are filed under their `group`, in this order: Basics, Foundations, Discipline, Tiers, Dispensations, Chronicle, Space. Any other group sorts after these. A group can be nested with `/`.
 
 ## Writing lore
 

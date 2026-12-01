@@ -95,7 +95,7 @@ public class SculkDisciplineRenderer implements DisciplineRenderer {
     @Override
     public void onUnlock(ResearchNode node, MotionClock clock, IntensityController intensity) {
         DisciplineRenderer.super.onUnlock(node, clock, intensity);
-        float ox = node.posX * 110f, oy = node.posY * 110f;
+        float ox = node.x * 110f, oy = node.y * 110f;
 
         for (int i = 0; i < 16; i++) spawnSpore(ox, oy);
 
@@ -121,7 +121,7 @@ public class SculkDisciplineRenderer implements DisciplineRenderer {
         if (Math.random() < dt * 5f)
             for (ResearchNode n : ctx.tree().getNodes())
                 if (ctx.isUnlocked(n.id) && Math.random() < 0.2f) {
-                    spawnDrip(n.posX * 110f, n.posY * 110f);
+                    spawnDrip(n.x * 110f, n.y * 110f);
                     break;
                 }
 
@@ -345,7 +345,7 @@ public class SculkDisciplineRenderer implements DisciplineRenderer {
         for (ResearchNode node : ctx.tree().getNodes()) {
             if (!node.isVisible(ctx.unlocked())) continue;
             float[] p = nodePos(node, ctx);
-            drawNode(g, node, p[0], p[1], ctx);
+            DisciplineRenderer.scaled(g, p[0], p[1], node.size, () -> drawNode(g, node, p[0], p[1], ctx));
         }
     }
 
@@ -372,6 +372,17 @@ public class SculkDisciplineRenderer implements DisciplineRenderer {
         }
 
         int stemW = 7, stemH = 14;
+        if (sel) {
+            int sa = (int) (110 * (0.6f + 0.4f * breathe));
+            int halo = (sa << 24) | 0x44FFCC;
+            int haloCapW = 28 + 4, haloCapH = 22 + 4;
+            g.fill(cx - stemW - 3, cy, cx + stemW + 3, cy + stemH + 3, halo);
+            for (int dy = 0; dy >= -haloCapH; dy--) {
+                float t = (float) (-dy) / haloCapH;
+                float hw = haloCapW * (float) Math.sqrt(1f - t * t);
+                g.fill((int) (cx - hw), cy + dy, (int) (cx + hw), cy + dy + 1, halo);
+            }
+        }
         int stemBg = lockedOut ? 0xFF060202 : unlocked ? 0xFF04120A : 0xFF030A06;
         g.fill(cx - stemW, cy, cx + stemW, cy + stemH, stemBg);
         g.fill(cx - stemW, cy, cx - stemW + 1, cy + stemH, brd);
@@ -416,18 +427,14 @@ public class SculkDisciplineRenderer implements DisciplineRenderer {
             g.fill(sx - 2, sy - 2, sx + 3, sy + 3, (sA << 24) | (brd & 0xFFFFFF));
         }
 
-        if (node.isCommitmentNode) g.fill(cx - 3, cy - capH - 8, cx + 3, cy - capH - 2, C_BORD_DONE);
+        if (node.isCommitmentNode) net.phoenix.conflux.client.render.CommitmentMark.draw(g, cx, cy - 4, 22, 0x44FFCC,
+                breathe);
 
         if (!mystery && !lockedOut) renderIcon(g, node.icon, cx - 8, cy + 2);
 
         if (mystery) g.drawCenteredString(net.minecraft.client.Minecraft.getInstance().font, "?", cx, cy - capH / 2 - 4,
                 0x88006644);
 
-        if (sel) {
-            int sa = (int) (80 * breathe);
-            g.fill(cx - capW - 5, cy - capH - 5, cx + capW + 5, cy + stemH + 5, (sa << 24) | 0x44FFCC);
-            g.fill(cx - capW - 4, cy - capH - 4, cx + capW + 4, cy + stemH + 4, 0xFF000A06);
-        }
     }
 
     @Override
@@ -461,14 +468,15 @@ public class SculkDisciplineRenderer implements DisciplineRenderer {
 
     @Override
     public float[] nodePos(ResearchNode node, RenderContext ctx) {
-        return new float[] { node.posX * 110f, node.posY * 110f };
+        return new float[] { node.x * 110f, node.y * 110f };
     }
 
     @Override
     public boolean hitsNode(ResearchNode node, float mx, float my, RenderContext ctx) {
         float[] p = nodePos(node, ctx);
 
-        return Math.abs(mx - p[0]) <= 30 && my >= p[1] - 24 && my <= p[1] + 16;
+        return Math.abs(mx - p[0]) <= 30 * node.size && my >= p[1] - 24 * node.size &&
+                my <= p[1] + 16 * node.size;
     }
 
     @Override

@@ -40,7 +40,7 @@ public class PhoenixDisciplineRenderer implements DisciplineRenderer {
     private float[] prominPhase = new float[6];
 
     private final Map<ResourceLocation, float[]> posCache = new HashMap<>();
-    private String lastTreeId = null;
+    private ResearchTree lastTree = null;
 
     @Override
     public @Nullable String disciplineId() {
@@ -59,7 +59,7 @@ public class PhoenixDisciplineRenderer implements DisciplineRenderer {
         rayAngle = 0f;
         forgeTime = 0f;
         posCache.clear();
-        lastTreeId = null;
+        lastTree = null;
         for (int i = 0; i < prominPhase.length; i++)
             prominPhase[i] = (float) (Math.random() * 6.28318f);
     }
@@ -103,25 +103,41 @@ public class PhoenixDisciplineRenderer implements DisciplineRenderer {
         }
     }
 
+    /** Where a node sits on the spiral: posX picks the arm, posY how far along it. */
+    private static float[] spiral(float arm, float ring) {
+        float base = arm * (6.28318f / ARM_COUNT);
+        float dist = BASE_DIST + (ring + 1) * ARM_SPACE;
+        float ang = base + dist * SPIRAL_W / 100f;
+        return new float[] { dist * (float) Math.cos(ang), dist * (float) Math.sin(ang) };
+    }
+
+    /**
+     * The tree is read again whenever it is edited (the terminal gets a new object), so the layout is worked out again
+     * from the nodes' own positions then, not only when another tree is shown.
+     */
     private void ensurePositions(ResearchTree tree) {
-        String tid = tree.id != null ? tree.id.toString() : "?";
-        if (tid.equals(lastTreeId)) return;
-        lastTreeId = tid;
+        if (tree == lastTree) return;
+        lastTree = tree;
         posCache.clear();
-        Map<Integer, List<ResearchNode>> byArm = new TreeMap<>();
-        for (ResearchNode n : tree.getNodes())
-            byArm.computeIfAbsent(n.posX, k -> new ArrayList<>()).add(n);
-        for (Map.Entry<Integer, List<ResearchNode>> e : byArm.entrySet()) {
-            int arm = e.getKey();
-            float base = arm * (6.28318f / ARM_COUNT);
-            List<ResearchNode> ns = e.getValue();
-            ns.sort(Comparator.comparingInt(n -> n.posY));
-            for (ResearchNode n : ns) {
-                float dist = BASE_DIST + (n.posY + 1) * ARM_SPACE;
-                float ang = base + dist * SPIRAL_W / 100f;
-                posCache.put(n.id, new float[] { dist * (float) Math.cos(ang), dist * (float) Math.sin(ang) });
+        for (ResearchNode n : tree.getNodes()) posCache.put(n.id, spiral(n.x, n.y));
+    }
+
+    @Override
+    public @Nullable float[] nearestGrid(float cx, float cy, RenderContext ctx, float step) {
+        float[] best = null;
+        float bestD = Float.MAX_VALUE;
+        for (float arm = 0; arm < ARM_COUNT - 0.001f; arm += step) {
+            for (float ring = -1; ring <= 16.001f; ring += step) {
+                float[] p = spiral(arm, ring);
+                float dx = p[0] - cx, dy = p[1] - cy;
+                float d = dx * dx + dy * dy;
+                if (d < bestD) {
+                    bestD = d;
+                    best = new float[] { arm, ring };
+                }
             }
         }
+        return best;
     }
 
     private void spawnAsh(float ox, float oy, boolean burst) {
@@ -281,7 +297,7 @@ public class PhoenixDisciplineRenderer implements DisciplineRenderer {
         for (ResearchNode node : ctx.tree().getNodes()) {
             if (!node.isVisible(ctx.unlocked())) continue;
             float[] p = nodePos(node, ctx);
-            drawNode(g, node, p[0], p[1], ctx);
+            DisciplineRenderer.scaled(g, p[0], p[1], node.size, () -> drawNode(g, node, p[0], p[1], ctx));
         }
     }
 
@@ -311,6 +327,17 @@ public class PhoenixDisciplineRenderer implements DisciplineRenderer {
                 unlocked ? (sel ? 0xFFFFFFAA : 0xFFFFAA00) : available ? 0xFFDD6600 : 0xFF551100;
         int OC = 16;
 
+        if (sel) {
+            int sa = (int) (110 * (0.6f + 0.4f * pulse));
+            int halo = OC + 5;
+            g.pose().pushPose();
+            g.pose().translate(cx, cy, 0f);
+            g.fill(-halo, -halo, halo, halo, (sa << 24) | 0xFFCC00);
+            g.pose().mulPose(new Quaternionf().rotationZ((float) Math.PI / 4f));
+            g.fill(-halo, -halo, halo, halo, (sa << 24) | 0xFFCC00);
+            g.pose().popPose();
+        }
+
         g.pose().pushPose();
         g.pose().translate(cx, cy, 0f);
         g.fill(-OC, -OC, OC, OC, bg);
@@ -338,18 +365,9 @@ public class PhoenixDisciplineRenderer implements DisciplineRenderer {
             g.fill(cx - 6, cy - 6, cx + 6, cy + 6, (glowA << 24) | 0xFFEE88);
         }
 
-        if (sel) {
-            int sa = (int) (90 * pulse);
-            g.fill(cx - OC - 7, cy - OC - 7, cx + OC + 7, cy + OC + 7, (sa << 24) | 0xFFCC00);
-            g.fill(cx - OC - 6, cy - OC - 6, cx + OC + 6, cy + OC + 6, 0xFF120300);
-        }
-
         if (!node.hidden || unlocked) renderIcon(g, node.icon, cx - 8, cy - 8);
 
-        if (node.isCommitmentNode) {
-            int da = (int) (255 * pulse);
-            g.fill(cx - 3, cy - OC - 9, cx + 3, cy - OC - 3, (da << 24) | 0xFFAA00);
-        }
+        if (node.isCommitmentNode) net.phoenix.conflux.client.render.CommitmentMark.draw(g, cx, cy, OC, 0xFFAA00, pulse);
     }
 
     @Override
@@ -369,7 +387,7 @@ public class PhoenixDisciplineRenderer implements DisciplineRenderer {
     public float[] nodePos(ResearchNode node, RenderContext ctx) {
         ensurePositions(ctx.tree());
         float[] c = posCache.get(node.id);
-        if (c == null) return new float[] { node.posX * 110f, node.posY * 110f };
+        if (c == null) return spiral(node.x, node.y);
         float drift = rayAngle * 0.06f;
         float cos = cos(drift), sin = sin(drift);
         return new float[] { c[0] * cos - c[1] * sin, c[0] * sin + c[1] * cos };
@@ -378,7 +396,7 @@ public class PhoenixDisciplineRenderer implements DisciplineRenderer {
     @Override
     public boolean hitsNode(ResearchNode node, float mx, float my, RenderContext ctx) {
         float[] p = nodePos(node, ctx);
-        return Math.abs(mx - p[0]) <= 22 && Math.abs(my - p[1]) <= 22;
+        return Math.abs(mx - p[0]) <= 22 * node.size && Math.abs(my - p[1]) <= 22 * node.size;
     }
 
     @Override

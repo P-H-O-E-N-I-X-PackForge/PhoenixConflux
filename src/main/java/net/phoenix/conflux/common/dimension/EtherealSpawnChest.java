@@ -22,7 +22,8 @@ import java.util.List;
 public final class EtherealSpawnChest {
 
     private static final String[] ITEMS = { "phantasia:phantasia_manual", "phoenix_archive:lore_tablet",
-            "phoenix_chronicles:chronicle_book", "ars_nouveau:worn_notebook" };
+            "phoenix_chronicles:chronicle_book", "ars_nouveau:worn_notebook",
+            "integrateddynamics:on_the_dynamics_of_integration" };
 
     private static final String[] GUIDE_PAGES = {
             "GUIDE TO THE CONFLUX\n\nEverything the screens of the threshold say, to read again whenever you like.\n\nYour first choice is free. You make it once, so read first.",

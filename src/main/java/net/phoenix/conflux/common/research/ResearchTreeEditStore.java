@@ -98,8 +98,13 @@ public final class ResearchTreeEditStore {
         return null;
     }
 
-    public static void overlay(MinecraftServer server, ResearchTreeRegistry registry) {
-        overlayFrom(worldRoot(server), registry);
+    /**
+     * Applies the saved trees over the datapack ones. The server may be null: the first datapack load of a world runs
+     * before the server is registered, and the config folder does not need it (only the old per-world folder does).
+     */
+    public static void overlay(@org.jetbrains.annotations.Nullable MinecraftServer server,
+                               ResearchTreeRegistry registry) {
+        if (server != null) overlayFrom(worldRoot(server), registry);
         overlayFrom(configRoot(), registry);
     }
 

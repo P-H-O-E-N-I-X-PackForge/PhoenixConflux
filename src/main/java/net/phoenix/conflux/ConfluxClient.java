@@ -31,6 +31,9 @@ public final class ConfluxClient {
 
     public static void init(IEventBus modBus) {
         net.phoenix.conflux.client.ConfluxViewerRules.register();
+        // GT's dynamic resource pack only serves namespaces it knows about (GT, its addons, a few built-ins). Without
+        // this, the pipe models generated below are written but never served to phoenixconflux.
+        com.gregtechceu.gtceu.data.pack.GTDynamicResourcePack.addNamespace(PhoenixConflux.MOD_ID);
         modBus.addListener(ConfluxClient::registerDynamicPipeModels);
         modBus.addListener(net.phoenix.conflux.client.ConfluxShaders::onRegisterShaders);
     }

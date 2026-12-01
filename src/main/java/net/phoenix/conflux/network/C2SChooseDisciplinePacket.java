@@ -41,6 +41,15 @@ public record C2SChooseDisciplinePacket(String disciplineId) implements CustomPa
                     .chooseDiscipline(teamId, pkt.disciplineId, ResearchTreeRegistry.INSTANCE);
             if (!success) {
                 String current = WorldResearchData.get(level).getDiscipline(teamId);
+                if (current == null) {
+                    boolean hasTree = ResearchTreeRegistry.INSTANCE.getAllTrees().stream()
+                            .anyMatch(t -> t.isDisciplineTree() && pkt.disciplineId.equals(t.discipline));
+                    player.displayClientMessage(net.minecraft.network.chat.Component.literal(hasTree ?
+                            "\u00a76[Conflux] \u00a7cThat path is sealed: it is not open to your team yet." :
+                            "\u00a76[Conflux] \u00a7cThat path has no research tree yet, so it cannot be chosen. A " +
+                                    "tree with \"discipline\": \"" + pkt.disciplineId + "\" has to exist."),
+                            false);
+                }
                 if (current != null) {
                     player.displayClientMessage(net.minecraft.network.chat.Component.literal(
                             "\u00a76[Conflux] \u00a77You already follow \u00a7r" + current +
@@ -51,6 +60,12 @@ public record C2SChooseDisciplinePacket(String disciplineId) implements CustomPa
                 }
             }
             if (success) {
+                var theme = net.phoenix.conflux.common.dimension.DisciplineThemeRegistry.getTheme(pkt.disciplineId);
+                player.displayClientMessage(net.minecraft.network.chat.Component.literal(
+                        "\u00a76[Conflux] \u00a77Path chosen: \u00a7r" +
+                                (theme != null ? theme.displayName : pkt.disciplineId) +
+                                "\u00a77. Entering your discipline realm..."),
+                        false);
                 ConfluxNetwork.syncResearchToPlayer(player);
                 net.phoenix.conflux.api.ConfluxHooks.fireTeam(player.server, teamId,
                         net.phoenix.conflux.api.ConfluxHooks.CONFLUX_DISCIPLINE_CHOSEN,

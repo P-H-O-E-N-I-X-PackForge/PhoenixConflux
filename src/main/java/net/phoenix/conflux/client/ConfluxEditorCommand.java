@@ -25,11 +25,6 @@ public final class ConfluxEditorCommand {
                 builder);
 
         d.register(literal("conflux")
-                .then(literal("editor")
-                        .executes(ctx -> {
-                            Minecraft.getInstance().setScreen(new ResearchTreeEditorScreen());
-                            return 1;
-                        }))
                 .then(literal("view")
                         .executes(ctx -> {
                             Minecraft.getInstance().setScreen(new ResearchTerminalScreen());
@@ -46,12 +41,6 @@ public final class ConfluxEditorCommand {
                                     ConfluxTheme.wikiTheme());
                             return 1;
                         })));
-
-        d.register(literal("confluxeditor")
-                .executes(ctx -> {
-                    Minecraft.getInstance().setScreen(new ResearchTreeEditorScreen());
-                    return 1;
-                }));
     }
 
     private ConfluxEditorCommand() {}

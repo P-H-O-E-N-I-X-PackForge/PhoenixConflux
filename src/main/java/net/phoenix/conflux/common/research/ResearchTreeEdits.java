@@ -102,19 +102,57 @@ public final class ResearchTreeEdits {
         }
     }
 
-    public static void setPosition(JsonObject node, int x, int y) {
+    public static void setPosition(JsonObject node, float x, float y) {
         JsonArray position = new JsonArray();
-        position.add(x);
-        position.add(y);
+        addCoordinate(position, x);
+        addCoordinate(position, y);
         node.add("position", position);
     }
 
+    /** Whole numbers are written as whole numbers, so files that never use fine placement stay as they were. */
+    private static void addCoordinate(JsonArray position, float v) {
+        float rounded = Math.round(v * 100f) / 100f;
+        if (rounded == Math.rint(rounded)) position.add((int) rounded);
+        else position.add(rounded);
+    }
+
+    public static float fx(JsonObject node) {
+        return node.has("position") ? node.getAsJsonArray("position").get(0).getAsFloat() : 0f;
+    }
+
+    public static float fy(JsonObject node) {
+        return node.has("position") ? node.getAsJsonArray("position").get(1).getAsFloat() : 0f;
+    }
+
+    /** Whether some other node sits within a fifth of a cell of this point. */
+    public static boolean occupiedAt(JsonObject tree, @org.jetbrains.annotations.Nullable String exceptId, float x,
+                                     float y) {
+        for (JsonElement e : nodes(tree)) {
+            JsonObject n = e.getAsJsonObject();
+            if (exceptId != null && n.get("id").getAsString().equals(exceptId)) continue;
+            if (Math.abs(fx(n) - x) < 0.2f && Math.abs(fy(n) - y) < 0.2f) return true;
+        }
+        return false;
+    }
+
+    public static float sizeOf(JsonObject node) {
+        return node.has("size") ? node.get("size").getAsFloat() : 1f;
+    }
+
+    /** Sets how big a node is drawn. A size of 1 removes the field. */
+    public static void setSize(JsonObject node, float size) {
+        float clamped = Math.max(ResearchNode.MIN_SIZE, Math.min(ResearchNode.MAX_SIZE, size));
+        float rounded = Math.round(clamped * 20f) / 20f;
+        if (Math.abs(rounded - 1f) < 0.001f) node.remove("size");
+        else node.addProperty("size", rounded);
+    }
+
     public static int posX(JsonObject node) {
-        return node.has("position") ? node.getAsJsonArray("position").get(0).getAsInt() : 0;
+        return Math.round(fx(node));
     }
 
     public static int posY(JsonObject node) {
-        return node.has("position") ? node.getAsJsonArray("position").get(1).getAsInt() : 0;
+        return Math.round(fy(node));
     }
 
     private static boolean has(JsonObject node, String key, String id) {

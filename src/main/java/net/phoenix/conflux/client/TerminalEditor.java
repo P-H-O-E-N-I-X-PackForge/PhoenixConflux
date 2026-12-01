@@ -111,6 +111,11 @@ final class TerminalEditor {
             linkSource = node;
             say("Click another node to link or unlink it  (Esc cancels)");
         }));
+        items.add(new MenuEntry("Bigger §8(Ctrl+scroll up)", node.size < ResearchNode.MAX_SIZE - 0.01f,
+                () -> resizeNode(tree, node, 0.25f)));
+        items.add(new MenuEntry("Smaller §8(Ctrl+scroll down)", node.size > ResearchNode.MIN_SIZE + 0.01f,
+                () -> resizeNode(tree, node, -0.25f)));
+        items.add(new MenuEntry("Normal size", Math.abs(node.size - 1f) > 0.01f, () -> setNodeSize(tree, node, 1f)));
         items.add(new MenuEntry("Make a start node", !node.isRoot(), () -> edit(json -> {
             var target = ResearchTreeEdits.find(json, node.id.toString());
             if (target != null) ResearchTreeEdits.makeStart(target);
@@ -121,6 +126,11 @@ final class TerminalEditor {
     }
 
     void openCanvasMenu(ResearchTree tree, int x, int y, int gridX, int gridY, int boundsRight, int boundsBottom) {
+        openCanvasMenu(tree, x, y, gridX, gridY, boundsRight, boundsBottom, List.of());
+    }
+
+    void openCanvasMenu(ResearchTree tree, int x, int y, int gridX, int gridY, int boundsRight, int boundsBottom,
+                        List<Item> extra) {
         this.tree = tree;
         List<MenuEntry> items = new ArrayList<>();
         items.add(new MenuEntry("§a+ New node here", true, () -> addNode(gridX, gridY)));
@@ -128,6 +138,7 @@ final class TerminalEditor {
         items.add(new MenuEntry("⊞ Auto-arrange tree", true, () -> edit(ResearchTreeEdits::autoArrange)));
         items.add(new MenuEntry("↶ Undo §8(Ctrl+Z)", canUndo(), this::undoEdit));
         items.add(new MenuEntry("↷ Redo §8(Ctrl+Y)", canRedo(), this::redoEdit));
+        for (Item e : extra) items.add(new MenuEntry(e.label(), e.enabled(), e.action()));
         showMenu(items, x, y, boundsRight, boundsBottom);
     }
 
@@ -306,12 +317,8 @@ final class TerminalEditor {
         say("Redone");
     }
 
-    private static boolean occupied(JsonObject json, int x, int y) {
-        for (var e : ResearchTreeEdits.nodes(json)) {
-            JsonObject n = e.getAsJsonObject();
-            if (ResearchTreeEdits.posX(n) == x && ResearchTreeEdits.posY(n) == y) return true;
-        }
-        return false;
+    private static boolean occupied(JsonObject json, float x, float y) {
+        return ResearchTreeEdits.occupiedAt(json, null, x, y);
     }
 
     private String freshId(JsonObject json) {
@@ -356,12 +363,31 @@ final class TerminalEditor {
         });
     }
 
-    void moveNode(ResearchTree tree, ResearchNode node, int gridX, int gridY) {
+    /** Makes a node a little bigger or smaller, from the size it has in the tree now. */
+    void resizeNode(ResearchTree tree, ResearchNode node, float delta) {
         this.tree = tree;
-        if (gridX == node.posX && gridY == node.posY) return;
         edit(json -> {
-            if (occupied(json, gridX, gridY)) {
-                say("That cell is taken");
+            JsonObject target = ResearchTreeEdits.find(json, node.id.toString());
+            if (target == null) return;
+            ResearchTreeEdits.setSize(target, ResearchTreeEdits.sizeOf(target) + delta);
+            say("Size " + String.format("%.2f", ResearchTreeEdits.sizeOf(target)));
+        });
+    }
+
+    void setNodeSize(ResearchTree tree, ResearchNode node, float size) {
+        this.tree = tree;
+        edit(json -> {
+            JsonObject target = ResearchTreeEdits.find(json, node.id.toString());
+            if (target != null) ResearchTreeEdits.setSize(target, size);
+        });
+    }
+
+    void moveNode(ResearchTree tree, ResearchNode node, float gridX, float gridY) {
+        this.tree = tree;
+        if (Math.abs(gridX - node.x) < 0.001f && Math.abs(gridY - node.y) < 0.001f) return;
+        edit(json -> {
+            if (ResearchTreeEdits.occupiedAt(json, node.id.toString(), gridX, gridY)) {
+                say("That spot is taken");
                 return;
             }
             JsonObject target = ResearchTreeEdits.find(json, node.id.toString());
