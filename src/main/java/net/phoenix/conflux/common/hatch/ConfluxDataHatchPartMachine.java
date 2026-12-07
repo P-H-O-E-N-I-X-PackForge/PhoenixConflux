@@ -181,14 +181,14 @@ public class ConfluxDataHatchPartMachine extends TieredIOPartMachine
     private HudModel hudModel() {
         boolean input = io == IO.IN;
         return HudModel.of("Conflux Data " + (input ? "Input" : "Output") + " Hatch")
-                .theme(HudTheme.DATA)
+                .theme(net.phoenixvine.wiki.ui.hud.HudTheme.DATA)
                 .formed(() -> true)
                 .hero(net.phoenixvine.wiki.ui.hud.Heroes.dataFlow(
                         net.phoenixvine.wiki.ui.hud.Heroes.eased(() -> {
                             long most = 0;
                             for (ConfluxDataType t : ConfluxDataType.values()) most = Math.max(most, stored(t));
                             return most / (float) CAPACITY;
-                        }), 3, 0xFF_FFC44D, HudTheme.DATA.accent()), 30)
+                        }), 3, 0xFF_FFC44D, net.phoenixvine.wiki.ui.hud.HudTheme.DATA.accent()), 30)
                 .badge(() -> input ? new HudModel.Badge("INPUT", HudModel.CYAN) :
                         new HudModel.Badge("OUTPUT", HudModel.PURPLE))
                 .subtitle(() -> input ? "Feeds data to the machine" : "Sends the machine's data on")

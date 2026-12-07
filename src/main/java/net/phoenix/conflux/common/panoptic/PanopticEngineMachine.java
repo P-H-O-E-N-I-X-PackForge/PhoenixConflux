@@ -290,12 +290,64 @@ public class PanopticEngineMachine extends WorkableElectricMultiblockMachine {
     }
 
     @Override
+    public brachy.modularui.screen.ModularPanel<?> buildUI(brachy.modularui.factory.PosGuiData data,
+                                                           brachy.modularui.value.sync.PanelSyncManager syncManager,
+                                                           brachy.modularui.screen.UISettings settings) {
+        return net.phoenixvine.wiki.ui.hud.MachineHud.build(this, data, syncManager, settings, (id, value) -> {},
+                this::hudModel);
+    }
+
+    private String disciplineName() {
+        String d = getDiscipline();
+        if (d == null) return "none yet";
+        return switch (d) {
+            case "phoenix" -> "Phoenix";
+            case "sculk" -> "Sculk";
+            case "void" -> "Void";
+            case "sealed_a" -> "Sealed A";
+            case "sealed_b" -> "Sealed B";
+            default -> d;
+        };
+    }
+
+    private net.phoenixvine.wiki.ui.hud.HudModel hudModel() {
+        var T = net.phoenixvine.wiki.ui.hud.HudTheme.ASTRAL;
+        return net.phoenixvine.wiki.ui.hud.HudModel.of("Panoptic Engine")
+                .theme(T)
+                .formed(this::isFormed)
+                .hero(net.phoenixvine.wiki.ui.hud.Heroes.constellation(getBlockPos().asLong(), net.phoenixvine.wiki.ui.hud.Heroes.eased(() -> growth), T.accent()), 44)
+                .badge(() -> growth >= 0.999f ? (mode == MODE_POWER ? new net.phoenixvine.wiki.ui.hud.HudModel.Badge("POWER", net.phoenixvine.wiki.ui.hud.HudModel.GOLD) :
+                        new net.phoenixvine.wiki.ui.hud.HudModel.Badge("SHEDDING", net.phoenixvine.wiki.ui.hud.HudModel.GREEN)) : new net.phoenixvine.wiki.ui.hud.HudModel.Badge("GROWING", net.phoenixvine.wiki.ui.hud.HudModel.CYAN))
+                .subtitle(() -> growth >= 0.999f ? "The tree is whole" : "The tree grows as it sees you")
+                .cells(() -> java.util.List.of(
+                        net.phoenixvine.wiki.ui.hud.HudModel.cell("DISCIPLINE", disciplineName(), "decides the leaves", net.phoenixvine.wiki.ui.hud.HudModel.PURPLE),
+                        net.phoenixvine.wiki.ui.hud.HudModel.cell("GROWTH", String.format(java.util.Locale.ROOT, "%.0f%%", growth * 100f), "of the tree",
+                                net.phoenixvine.wiki.ui.hud.HudModel.GREEN),
+                        net.phoenixvine.wiki.ui.hud.HudModel.cell("GIVES", mode == MODE_POWER ? "Power" : "Leaves",
+                                mode == MODE_POWER ? "steady EU" : "one every minute", net.phoenixvine.wiki.ui.hud.HudModel.GOLD),
+                        net.phoenixvine.wiki.ui.hud.HudModel.cell("TO SWITCH", LEAVES_TO_CHANGE_MODE + " leaves", "sneak-click holding them",
+                                net.phoenixvine.wiki.ui.hud.HudModel.CYAN)))
+                .bars(() -> java.util.List.of(new net.phoenixvine.wiki.ui.hud.HudModel.Bar("Growth", growth,
+                        String.format(java.util.Locale.ROOT, "%.0f%%", growth * 100f), net.phoenixvine.wiki.ui.hud.HudModel.GREEN)))
+                .notes(() -> java.util.List.of(net.phoenixvine.wiki.ui.hud.HudModel.line(
+                        "Sneak-click with an empty hand to open the tree. Hold your discipline's leaves to switch it.",
+                        net.phoenixvine.wiki.ui.hud.HudModel.MID)))
+                .math(() -> java.util.List.of(
+                        net.phoenixvine.wiki.ui.hud.HudModel.heading("REWARD"),
+                        net.phoenixvine.wiki.ui.hud.HudModel.line("a finished tree sheds a leaf every " + LEAF_PERIOD_TICKS / 20 + " seconds", net.phoenixvine.wiki.ui.hud.HudModel.MID),
+                        net.phoenixvine.wiki.ui.hud.HudModel.line("or gives " + (POWER_PER_TICK) + " EU/t in power mode", net.phoenixvine.wiki.ui.hud.HudModel.MID),
+                        net.phoenixvine.wiki.ui.hud.HudModel.heading("MODE"),
+                        net.phoenixvine.wiki.ui.hud.HudModel.line(LEAVES_TO_CHANGE_MODE + " leaves of your discipline switch it", net.phoenixvine.wiki.ui.hud.HudModel.MID)))
+                .graph("growth %", net.phoenixvine.wiki.ui.hud.HudModel.GREEN, () -> growth * 100f, 100.0f);
+    }
+
+    @Override
     public InteractionResult onUse(ExtendedUseOnContext context) {
         if (context.getPlayer().isShiftKeyDown() && isFormed() && context.getPlayer() instanceof ServerPlayer shifter &&
                 shifter.getMainHandItem().getItem() instanceof PanopticLeaves.LeafItem) {
             return changeMode(shifter);
         }
-        if (context.getPlayer().isShiftKeyDown()) return super.onUse(context);
+        if (!context.getPlayer().isShiftKeyDown()) return super.onUse(context);
         if (!isFormed()) return super.onUse(context);
         if (context.getPlayer() instanceof ServerPlayer player) {
             S2CPanopticStatePacket.send(player, S2CPanopticStatePacket.of(player, getBlockPos(), true, null));

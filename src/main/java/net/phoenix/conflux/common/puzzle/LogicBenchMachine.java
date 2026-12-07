@@ -287,7 +287,7 @@ public class LogicBenchMachine extends WorkableElectricMultiblockMachine {
     private HudModel hudModel() {
         return HudModel.of("Logic Bench")
                 .formed(this::isFormed)
-                .theme(HudTheme.DATA)
+                .theme(net.phoenixvine.wiki.ui.hud.HudTheme.DATA)
                 .badge(() -> rowsTotal > 0 && rowsRight == rowsTotal ? new HudModel.Badge("SOLVED", HudModel.GREEN) :
                         target.isEmpty() ? new HudModel.Badge("IDLE", HudModel.MID) :
                                 new HudModel.Badge("PUZZLE", HudModel.GOLD))
