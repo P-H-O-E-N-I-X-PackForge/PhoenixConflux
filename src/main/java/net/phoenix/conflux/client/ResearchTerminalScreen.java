@@ -214,7 +214,9 @@ public class ResearchTerminalScreen extends Screen {
     }
 
     private boolean canAbandon() {
-        return terminal != null && sidebarOpen && ClientResearchCache.getDisciplineInfo().canSwitch();
+        var info = ClientResearchCache.getDisciplineInfo();
+        // away from a terminal the path can only be left while it is not committed to
+        return sidebarOpen && info.canSwitch() && (terminal != null || !info.committed());
     }
 
     private void renderAbandonButton(GuiGraphics g, int mx, int my) {
@@ -253,11 +255,11 @@ public class ResearchTerminalScreen extends Screen {
 
     private void clickAbandon() {
         long now = System.currentTimeMillis();
-        if (now < abandonArmedUntil && terminal != null) {
+        if (now < abandonArmedUntil) {
             abandonArmedUntil = 0L;
             PacketDistributor.sendToServer(
                     new net.phoenix.conflux.network.C2SAbandonDisciplinePacket(
-                            terminal.getBlockPos()));
+                            java.util.Optional.ofNullable(terminal).map(t -> t.getBlockPos())));
         } else {
             abandonArmedUntil = now + ABANDON_CONFIRM_MS;
         }

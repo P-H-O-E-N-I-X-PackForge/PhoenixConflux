@@ -2,15 +2,17 @@ package net.phoenix.conflux.common.dimension.sky;
 
 import net.minecraft.client.renderer.GameRenderer;
 import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.ShaderInstance;
 import net.minecraft.world.phys.Vec3;
+
+import org.joml.Matrix4f;
 
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.BufferBuilder;
-import com.mojang.blaze3d.vertex.BufferUploader;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.Tesselator;
-import com.mojang.blaze3d.vertex.VertexConsumer;
+import com.mojang.blaze3d.vertex.VertexBuffer;
 import com.mojang.blaze3d.vertex.VertexFormat;
 
 public class PlanetOrbit {
@@ -83,58 +85,83 @@ public class PlanetOrbit {
         RenderSystem.disableCull();
         RenderSystem.depthMask(true);
 
-        Tesselator tesselator = Tesselator.getInstance();
-        BufferBuilder consumer = tesselator.begin(VertexFormat.Mode.TRIANGLES, DefaultVertexFormat.POSITION_COLOR);
+        drawMesh(mesh(new MeshKey(bodyRadius, 16, 32, (color >> 16) & 0xFF, (color >> 8) & 0xFF, color & 0xFF, 255,
+                true)), poseStack);
 
-        int baseR = (color >> 16) & 0xFF;
-        int baseG = (color >> 8) & 0xFF;
-        int baseB = color & 0xFF;
+        RenderSystem.enableCull();
+        RenderSystem.disableBlend();
+    }
 
-        int latSegments = 16;
-        int lonSegments = 32;
+    private record MeshKey(float radius, int latSegments, int lonSegments, int r, int g, int b, int alpha,
+                           boolean lit) {}
 
-        for (int lat = 0; lat < latSegments; lat++) {
-            for (int lon = 0; lon < lonSegments; lon++) {
+    private static final java.util.Map<MeshKey, VertexBuffer> MESHES = new java.util.HashMap<>();
 
-                float lat1 = ((lat / (float) latSegments) - 0.5f) * (float) Math.PI;
-                float lat2 = (((lat + 1) / (float) latSegments) - 0.5f) * (float) Math.PI;
-                float lon1 = (lon / (float) lonSegments) * 2f * (float) Math.PI;
-                float lon2 = ((lon + 1) / (float) lonSegments) * 2f * (float) Math.PI;
+    private static VertexBuffer mesh(MeshKey key) {
+        return MESHES.computeIfAbsent(key, PlanetOrbit::buildMesh);
+    }
 
-                float x1 = (float) (bodyRadius * Math.cos(lat1) * Math.cos(lon1));
-                float y1 = (float) (bodyRadius * Math.sin(lat1));
-                float z1 = (float) (bodyRadius * Math.cos(lat1) * Math.sin(lon1));
+    private static VertexBuffer buildMesh(MeshKey k) {
+        BufferBuilder consumer = Tesselator.getInstance().begin(VertexFormat.Mode.TRIANGLES,
+                DefaultVertexFormat.POSITION_COLOR);
 
-                float x2 = (float) (bodyRadius * Math.cos(lat1) * Math.cos(lon2));
-                float y2 = (float) (bodyRadius * Math.sin(lat1));
-                float z2 = (float) (bodyRadius * Math.cos(lat1) * Math.sin(lon2));
+        for (int lat = 0; lat < k.latSegments(); lat++) {
+            for (int lon = 0; lon < k.lonSegments(); lon++) {
+                float lat1 = ((lat / (float) k.latSegments()) - 0.5f) * (float) Math.PI;
+                float lat2 = (((lat + 1) / (float) k.latSegments()) - 0.5f) * (float) Math.PI;
+                float lon1 = (lon / (float) k.lonSegments()) * 2f * (float) Math.PI;
+                float lon2 = ((lon + 1) / (float) k.lonSegments()) * 2f * (float) Math.PI;
+                float radius = k.radius();
 
-                float x3 = (float) (bodyRadius * Math.cos(lat2) * Math.cos(lon2));
-                float y3 = (float) (bodyRadius * Math.sin(lat2));
-                float z3 = (float) (bodyRadius * Math.cos(lat2) * Math.sin(lon2));
+                float x1 = (float) (radius * Math.cos(lat1) * Math.cos(lon1));
+                float y1 = (float) (radius * Math.sin(lat1));
+                float z1 = (float) (radius * Math.cos(lat1) * Math.sin(lon1));
 
-                float x4 = (float) (bodyRadius * Math.cos(lat2) * Math.cos(lon1));
-                float y4 = (float) (bodyRadius * Math.sin(lat2));
-                float z4 = (float) (bodyRadius * Math.cos(lat2) * Math.sin(lon1));
+                float x2 = (float) (radius * Math.cos(lat1) * Math.cos(lon2));
+                float y2 = y1;
+                float z2 = (float) (radius * Math.cos(lat1) * Math.sin(lon2));
 
-                int[] c1 = litColor(x1, y1, z1, lat1, baseR, baseG, baseB);
-                int[] c2 = litColor(x2, y2, z2, lat1, baseR, baseG, baseB);
-                int[] c3 = litColor(x3, y3, z3, lat2, baseR, baseG, baseB);
-                int[] c4 = litColor(x4, y4, z4, lat2, baseR, baseG, baseB);
+                float x3 = (float) (radius * Math.cos(lat2) * Math.cos(lon2));
+                float y3 = (float) (radius * Math.sin(lat2));
+                float z3 = (float) (radius * Math.cos(lat2) * Math.sin(lon2));
 
-                addVertex(consumer, poseStack, x1, y1, z1, c1[0], c1[1], c1[2], 255);
-                addVertex(consumer, poseStack, x2, y2, z2, c2[0], c2[1], c2[2], 255);
-                addVertex(consumer, poseStack, x3, y3, z3, c3[0], c3[1], c3[2], 255);
+                float x4 = (float) (radius * Math.cos(lat2) * Math.cos(lon1));
+                float y4 = y3;
+                float z4 = (float) (radius * Math.cos(lat2) * Math.sin(lon1));
 
-                addVertex(consumer, poseStack, x1, y1, z1, c1[0], c1[1], c1[2], 255);
-                addVertex(consumer, poseStack, x3, y3, z3, c3[0], c3[1], c3[2], 255);
-                addVertex(consumer, poseStack, x4, y4, z4, c4[0], c4[1], c4[2], 255);
+                int[] c1 = vertexColor(k, x1, y1, z1, lat1);
+                int[] c2 = vertexColor(k, x2, y2, z2, lat1);
+                int[] c3 = vertexColor(k, x3, y3, z3, lat2);
+                int[] c4 = vertexColor(k, x4, y4, z4, lat2);
+
+                consumer.addVertex(x1, y1, z1).setColor(c1[0], c1[1], c1[2], k.alpha());
+                consumer.addVertex(x2, y2, z2).setColor(c2[0], c2[1], c2[2], k.alpha());
+                consumer.addVertex(x3, y3, z3).setColor(c3[0], c3[1], c3[2], k.alpha());
+
+                consumer.addVertex(x1, y1, z1).setColor(c1[0], c1[1], c1[2], k.alpha());
+                consumer.addVertex(x3, y3, z3).setColor(c3[0], c3[1], c3[2], k.alpha());
+                consumer.addVertex(x4, y4, z4).setColor(c4[0], c4[1], c4[2], k.alpha());
             }
         }
 
-        BufferUploader.drawWithShader(consumer.buildOrThrow());
-        RenderSystem.enableCull();
-        RenderSystem.disableBlend();
+        VertexBuffer buffer = new VertexBuffer(VertexBuffer.Usage.STATIC);
+        buffer.bind();
+        buffer.upload(consumer.buildOrThrow());
+        VertexBuffer.unbind();
+        return buffer;
+    }
+
+    private static int[] vertexColor(MeshKey k, float x, float y, float z, float latitude) {
+        return k.lit() ? litColor(x, y, z, latitude, k.r(), k.g(), k.b()) : new int[] { k.r(), k.g(), k.b() };
+    }
+
+    private static void drawMesh(VertexBuffer buffer, PoseStack poseStack) {
+        ShaderInstance shader = GameRenderer.getPositionColorShader();
+        if (shader == null) return;
+        Matrix4f modelView = new Matrix4f(RenderSystem.getModelViewMatrix()).mul(poseStack.last().pose());
+        buffer.bind();
+        buffer.drawWithShader(modelView, RenderSystem.getProjectionMatrix(), shader);
+        VertexBuffer.unbind();
     }
 
     private static int[] litColor(float x, float y, float z, float latitude, int baseR, int baseG, int baseB) {
@@ -160,70 +187,20 @@ public class PlanetOrbit {
     }
 
     private void renderGlow(PoseStack poseStack, MultiBufferSource bufferSource) {
-        poseStack.pushPose();
-
         RenderSystem.setShader(GameRenderer::getPositionColorShader);
         RenderSystem.enableBlend();
         RenderSystem.defaultBlendFunc();
         RenderSystem.disableCull();
         RenderSystem.depthMask(true);
 
-        Tesselator tesselator = Tesselator.getInstance();
-        BufferBuilder consumer = tesselator.begin(VertexFormat.Mode.TRIANGLES, DefaultVertexFormat.POSITION_COLOR);
-
         int r = (int) ((color >> 16 & 0xFF) * glowIntensity);
         int g = (int) ((color >> 8 & 0xFF) * glowIntensity);
         int b = (int) ((color & 0xFF) * glowIntensity);
-        int alpha = 60;
 
-        float glowRadius = bodyRadius * 1.35f;
-        int latSegments = 8;
-        int lonSegments = 16;
+        drawMesh(mesh(new MeshKey(bodyRadius * 1.35f, 8, 16, r, g, b, 60, false)), poseStack);
 
-        for (int lat = 0; lat < latSegments; lat++) {
-            for (int lon = 0; lon < lonSegments; lon++) {
-                float lat1 = ((lat / (float) latSegments) - 0.5f) * (float) Math.PI;
-                float lat2 = (((lat + 1) / (float) latSegments) - 0.5f) * (float) Math.PI;
-                float lon1 = (lon / (float) lonSegments) * 2f * (float) Math.PI;
-                float lon2 = ((lon + 1) / (float) lonSegments) * 2f * (float) Math.PI;
-
-                float x1 = (float) (glowRadius * Math.cos(lat1) * Math.cos(lon1));
-                float y1 = (float) (glowRadius * Math.sin(lat1));
-                float z1 = (float) (glowRadius * Math.cos(lat1) * Math.sin(lon1));
-
-                float x2 = (float) (glowRadius * Math.cos(lat1) * Math.cos(lon2));
-                float y2 = y1;
-                float z2 = (float) (glowRadius * Math.cos(lat1) * Math.sin(lon2));
-
-                float x3 = (float) (glowRadius * Math.cos(lat2) * Math.cos(lon2));
-                float y3 = (float) (glowRadius * Math.sin(lat2));
-                float z3 = (float) (glowRadius * Math.cos(lat2) * Math.sin(lon2));
-
-                float x4 = (float) (glowRadius * Math.cos(lat2) * Math.cos(lon1));
-                float y4 = y3;
-                float z4 = (float) (glowRadius * Math.cos(lat2) * Math.sin(lon1));
-
-                addVertex(consumer, poseStack, x1, y1, z1, r, g, b, alpha);
-                addVertex(consumer, poseStack, x2, y2, z2, r, g, b, alpha);
-                addVertex(consumer, poseStack, x3, y3, z3, r, g, b, alpha);
-
-                addVertex(consumer, poseStack, x1, y1, z1, r, g, b, alpha);
-                addVertex(consumer, poseStack, x3, y3, z3, r, g, b, alpha);
-                addVertex(consumer, poseStack, x4, y4, z4, r, g, b, alpha);
-            }
-        }
-
-        BufferUploader.drawWithShader(consumer.buildOrThrow());
         RenderSystem.enableCull();
         RenderSystem.disableBlend();
-
-        poseStack.popPose();
-    }
-
-    private void addVertex(VertexConsumer consumer, PoseStack poseStack,
-                           float x, float y, float z, int r, int g, int b, int a) {
-        consumer.addVertex(poseStack.last().pose(), x, y, z)
-                .setColor(r, g, b, a);
     }
 
     public String getName() {

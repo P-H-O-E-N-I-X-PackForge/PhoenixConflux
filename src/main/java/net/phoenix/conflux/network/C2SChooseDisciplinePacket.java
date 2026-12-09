@@ -54,7 +54,8 @@ public record C2SChooseDisciplinePacket(String disciplineId) implements CustomPa
                     player.displayClientMessage(net.minecraft.network.chat.Component.literal(
                             "\u00a76[Conflux] \u00a77You already follow \u00a7r" + current +
                                     "\u00a77. A path is changed by " +
-                                    "abandoning it at a research terminal, which costs research data (a great deal more " +
+                                    "abandoning it from the Conflux button or at a research terminal (only there once " +
+                                    "committed), which costs research data (a great deal more " +
                                     "once you have committed)."),
                             false);
                 }

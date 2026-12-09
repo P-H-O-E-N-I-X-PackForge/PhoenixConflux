@@ -219,9 +219,9 @@
         "THE CHEST\nIn the middle of this platform is a chest. Take everything in it: your books, the Archives terminal, and a guide that holds everything these screens say, to read again any time.\n@button Next | next\n@if no_discipline\n@nohint",
         "READ THEM CAREFULLY\nThe Phoenix is north, the Sculk east, the Void south of you. The walls to the west explain the Conflux, research and data. Read all of it before you pick.\n@button Next | next\n@if no_discipline\n@nohint",
         "THE CHOICE\nYour first choice is free.\n@button Choose your path | open_discipline_picker\n@if no_discipline\n@nohint",
-        "CHANGING IT LATER\nYou can change your path by abandoning it at a research terminal, for a cost in research data. Once you have committed it is ten times as much.\n@button Choose your path | open_discipline_picker\n@if no_discipline\n@nohint",
+        "CHANGING IT LATER\nYou can change your path by abandoning it from the Conflux button in your inventory, or at a research terminal, for a cost in research data. Once you have committed it costs ten times as much and needs a terminal.\n@button Choose your path | open_discipline_picker\n@if no_discipline\n@nohint",
         "YOUR PATH\nYou follow {discipline}.\n@button Enter your realm | command:conflux dimension enter\n@if has_discipline\n@nohint",
-        "CHANGING YOUR PATH\nAbandon it at a research terminal. It costs research data, and ten times as much once you have committed.\n@if has_discipline\n@nohint"
+        "CHANGING YOUR PATH\nAbandon it from the Conflux button in your inventory, or at a research terminal. It costs research data. Once you have committed it costs ten times as much and needs a terminal.\n@if has_discipline\n@nohint"
       ]
     }
   ]

@@ -261,7 +261,7 @@ public class WorldResearchData extends SavedData {
         return scaled;
     }
 
-    public boolean abandonDiscipline(UUID team, ResearchTerminalBlockEntity terminal,
+    public boolean abandonDiscipline(UUID team, ServerLevel level,
                                      ResearchTreeRegistry registry) {
         String discId = discipline.get(team);
         if (discId == null) return false;
@@ -272,8 +272,7 @@ public class WorldResearchData extends SavedData {
                 .orElse(null);
 
         if (tree != null && !abandonCost(tree, isCommitted(team), hasResearched(team)).isEmpty()) {
-            if (!(terminal.getLevel() instanceof ServerLevel spendLevel) ||
-                    !ConfluxDataStore.get(spendLevel)
+            if (!ConfluxDataStore.get(level)
                             .trySpend(team, abandonCost(tree, isCommitted(team), hasResearched(team)))) {
                 return false;
             }

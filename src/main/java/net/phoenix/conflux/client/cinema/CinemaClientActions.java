@@ -86,7 +86,8 @@ public final class CinemaClientActions {
         if (info.hasDiscipline()) {
             mc.player.displayClientMessage(Component.literal("§6[Conflux] §7You already follow §r" +
                     (info.disciplineTitle() != null ? info.disciplineTitle() : info.disciplineId()) +
-                    "§7. Abandon it at a research terminal to choose another."), true);
+                    (info.committed() ? "§7. Abandon it at a research terminal to choose another." :
+                            "§7. Abandon it from the Conflux button or a research terminal to choose another.")), true);
             return;
         }
         mc.setScreen(new DisciplinePickerScreen());

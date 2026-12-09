@@ -39,7 +39,7 @@ public final class EtherealSpawnChest {
             "THE VOID\n\nBefore the first thing there was the space between things. It was patient.\n\nSpace and computation: storage, distance, odd geometry and the arcane.",
             "THE VOID\n\nIt opens through First Silence and you commit at The Inversion.\n\nChoose it if you like logistics, dimensions and precise control. Changing costs computational and arcane data.",
             "COMMITTING\n\nEvery path has a commitment node: The Pyre, The Joining, The Inversion. Researching it commits you, and the research after it is built on that.",
-            "CHANGING YOUR PATH\n\nYou can abandon it at a research terminal. It costs research data, and ten times as much once you have committed, and you lose the research of the path you leave.",
+            "CHANGING YOUR PATH\n\nAbandon it from the Conflux button in your inventory, or at a terminal (only there once committed). It costs research data, and ten times as much once you have committed, and you lose the research of the path you leave.",
             "AFTER YOU CHOOSE\n\nYou are taken to the realm of your discipline. Your quest book has a chapter for your path, and the first quests tell you where to begin.\n\nReturn here with /conflux dimension return.",
             "THE HUD BAR\n\nOpen your inventory: a row of small buttons runs along the top. Quest book, map, research and the star map.\n\nDrag them where you like. The settings button at the end hides, resizes or resets them.",
             "CONTINUUM\n\nA map of the sky that is really there: stars, clouds and black holes you can fly to.\n\nOpen the star map from the HUD bar, pick a body, and send a mission there." };
